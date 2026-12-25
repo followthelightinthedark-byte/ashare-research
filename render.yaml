@@ -1,0 +1,13 @@
+services:
+  - type: web
+    name: alphalens-personal
+    runtime: docker
+    plan: free
+    dockerfilePath: ./android-app/cloud/Dockerfile
+    dockerContext: .
+    healthCheckPath: /v1/health
+    envVars:
+      - key: PROVIDER
+        value: mock
+      - key: ALPHALENS_API_TOKEN
+        sync: false

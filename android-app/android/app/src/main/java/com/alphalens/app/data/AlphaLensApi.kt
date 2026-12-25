@@ -42,12 +42,18 @@ object AlphaLensApi {
         .build()
     @Volatile
     private var base = BuildConfig.API_BASE_URL.trimEnd('/')
+    @Volatile
+    private var authToken = "demo"
 
     fun setBaseUrl(url: String) {
         base = ServerConfig.normalize(url)
     }
 
     fun currentBaseUrl(): String = base
+
+    fun setAuthToken(token: String) {
+        authToken = token.trim().ifEmpty { "demo" }
+    }
 
     fun wsUrl(): String {
         val b = base
@@ -64,7 +70,7 @@ object AlphaLensApi {
     private fun execute(method: String, path: String, body: String? = null): String {
         val builder = Request.Builder()
             .url(base + path)
-            .header("Authorization", "Bearer demo")
+            .header("Authorization", "Bearer $authToken")
             .header("Accept", "application/json")
         when (method) {
             "POST" -> builder.post((body ?: "{}").toRequestBody(mediaType))

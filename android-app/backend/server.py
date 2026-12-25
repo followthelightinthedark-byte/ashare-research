@@ -15,6 +15,7 @@ import base64
 import hashlib
 import json
 import logging
+import os
 import re
 import struct
 import threading
@@ -33,6 +34,7 @@ log = logging.getLogger("alphalens.backend")
 
 PROVIDER: MockMarketProvider | None = None
 PUSH_DISPATCHER: PushDispatcher | None = None
+API_TOKEN: str = os.environ.get("ALPHALENS_API_TOKEN", "").strip()
 
 
 class AlphaLensHandler(BaseHTTPRequestHandler):
@@ -81,6 +83,11 @@ class AlphaLensHandler(BaseHTTPRequestHandler):
         assert PROVIDER is not None
         return PROVIDER
 
+    def _authorized(self) -> bool:
+        if not API_TOKEN:
+            return True
+        return self._token() == API_TOKEN
+
     def log_message(self, fmt: str, *args: Any) -> None:  # noqa: A003
         log.info("%s - %s", self.address_string(), fmt % args)
 
@@ -100,6 +107,8 @@ class AlphaLensHandler(BaseHTTPRequestHandler):
             return self._send_json({"name": "AlphaLens Mock API", "version": "0.1.0", "docs": "/v1/health", "note": "MOCK_DEMO data; not investment advice"})
         if path == "/v1/health":
             return self._send_json({"status": "ok", "asOf": now_iso(), "source": "MOCK_DEMO"})
+        if not self._authorized():
+            return self._error(401, "UNAUTHORIZED", "invalid or missing personal access token")
         if path == "/v1/market/overview":
             return self._send_json(p.overview())
         if path == "/v1/stocks/search":
@@ -158,6 +167,9 @@ class AlphaLensHandler(BaseHTTPRequestHandler):
         p = self._provider()
         token = self._token()
 
+        if not self._authorized():
+            return self._error(401, "UNAUTHORIZED", "invalid or missing personal access token")
+
         if path == "/v1/auth/device":
             return self._send_json({
                 "accessToken": "demo." + uuid.uuid4().hex,
@@ -199,6 +211,8 @@ class AlphaLensHandler(BaseHTTPRequestHandler):
         path = parsed.path.rstrip("/") or "/"
         p = self._provider()
         token = self._token()
+        if not self._authorized():
+            return self._error(401, "UNAUTHORIZED", "invalid or missing personal access token")
         m = re.fullmatch(r"/v1/watchlist/(\d{6})", path)
         if m:
             p.remove_watch(token, m.group(1))

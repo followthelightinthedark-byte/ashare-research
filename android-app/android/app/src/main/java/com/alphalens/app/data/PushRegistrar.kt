@@ -20,6 +20,7 @@ object PushRegistrar {
     suspend fun register(context: Context, token: String, provider: String) {
         if (token.isBlank()) return
         AlphaLensApi.setBaseUrl(ServerConfig.baseUrl(context))
+        AlphaLensApi.setAuthToken(ServerConfig.token(context))
         runCatching {
             AlphaLensApi.registerPush(deviceId(context), token, provider)
             prefs(context).edit().putString(KEY_TOKEN, token).apply()

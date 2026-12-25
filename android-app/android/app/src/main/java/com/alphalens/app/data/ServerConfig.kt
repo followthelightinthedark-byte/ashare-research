@@ -10,6 +10,7 @@ import com.alphalens.app.BuildConfig
 object ServerConfig {
     private const val PREF = "alphalens_server"
     private const val KEY_BASE_URL = "base_url"
+    private const val KEY_TOKEN = "access_token"
 
     fun normalize(raw: String): String {
         var value = raw.trim()
@@ -28,6 +29,15 @@ object ServerConfig {
     fun setBaseUrl(context: Context, raw: String) {
         context.getSharedPreferences(PREF, Context.MODE_PRIVATE).edit()
             .putString(KEY_BASE_URL, normalize(raw))
+            .apply()
+    }
+
+    fun token(context: Context): String =
+        context.getSharedPreferences(PREF, Context.MODE_PRIVATE).getString(KEY_TOKEN, "demo") ?: "demo"
+
+    fun setToken(context: Context, token: String) {
+        context.getSharedPreferences(PREF, Context.MODE_PRIVATE).edit()
+            .putString(KEY_TOKEN, token.trim().ifEmpty { "demo" })
             .apply()
     }
 }

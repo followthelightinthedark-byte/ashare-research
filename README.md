@@ -26,6 +26,8 @@
 - [AlphaLens Live 本地联调控制台](android-app/prototype/live.html)（启动 Mock 后端后浏览器打开，REST + WebSocket 实时刷新）
 - [AlphaLens 合规与发布清单](android-app/compliance/release_checklist.md)（风险揭示、隐私政策、数据许可、安全评审）
 - [AlphaLens 个人手机学习使用指南](android-app/PERSONAL_USE.md)（不上架、不接实盘；局域网后端 + debug APK）
+- [AlphaLens Personal 仅手机+联网产品设计](android-app/PHONE_ONLY_DESIGN.md)（云端轻后端、无需电脑常开）
+- [AlphaLens 云部署说明](android-app/cloud/README.md)（Render / Railway / Fly.io）
 
 ## 1. 快速开始
 

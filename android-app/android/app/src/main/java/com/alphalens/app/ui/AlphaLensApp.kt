@@ -719,6 +719,7 @@ private fun Metric(k: String, v: String) {
 private fun ProfileScreen(onServerSaved: () -> Unit) {
     val context = LocalContext.current
     var serverUrl by remember { mutableStateOf(ServerConfig.baseUrl(context)) }
+    var accessToken by remember { mutableStateOf(ServerConfig.token(context)) }
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(16.dp),
@@ -742,10 +743,19 @@ private fun ProfileScreen(onServerSaved: () -> Unit) {
                         label = { Text("例如 http://192.168.1.100:8000") },
                         modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
                     )
+                    OutlinedTextField(
+                        value = accessToken,
+                        onValueChange = { accessToken = it },
+                        singleLine = true,
+                        label = { Text("访问令牌（本地默认 demo；云端后端填写 ALPHALENS_API_TOKEN）") },
+                        modifier = Modifier.fillMaxWidth().padding(top = 6.dp),
+                    )
                     Button(
                         onClick = {
                             ServerConfig.setBaseUrl(context, serverUrl)
+                            ServerConfig.setToken(context, accessToken)
                             AlphaLensApi.setBaseUrl(ServerConfig.baseUrl(context))
+                            AlphaLensApi.setAuthToken(ServerConfig.token(context))
                             onServerSaved()
                         },
                         modifier = Modifier.padding(top = 8.dp),

@@ -163,6 +163,20 @@ class TestAlphaLensApi(unittest.TestCase):
         status, pending2 = self.request("GET", "/v1/notifications/pending", token=token)
         self.assertNotIn(mine[0]["id"], [n["id"] for n in pending2])
 
+    def test_personal_access_token_auth(self) -> None:
+        old = server.API_TOKEN
+        try:
+            server.API_TOKEN = "secret-personal-token"
+            status, _ = self.request("GET", "/v1/health")
+            self.assertEqual(status, 200)
+            status, _ = self.request("GET", "/v1/rankings?limit=1")
+            self.assertEqual(status, 401)
+            status, data = self.request("GET", "/v1/rankings?limit=1", token="secret-personal-token")
+            self.assertEqual(status, 200)
+            self.assertEqual(len(data["items"]), 1)
+        finally:
+            server.API_TOKEN = old
+
     def test_sse_first_event(self) -> None:
         with urllib.request.urlopen(self.base + "/v1/stream/sse", timeout=10) as resp:
             first = resp.readline().decode("utf-8").strip()
