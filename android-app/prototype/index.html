@@ -1,0 +1,530 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="color-scheme" content="dark" />
+  <title>AlphaLens · Android 交互原型</title>
+  <style>
+    :root {
+      --bg: #070d17;
+      --phone: #0b1220;
+      --card: #111b2d;
+      --card-2: #15223a;
+      --line: rgba(255,255,255,.08);
+      --text: #eaf1ff;
+      --muted: #8493ad;
+      --blue: #5b9dff;
+      --blue-2: #7bb7ff;
+      --up: #ff5c5c;
+      --down: #1fd1a5;
+      --amber: #ffb020;
+      --purple: #a78bfa;
+      --radius: 18px;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body { margin: 0; min-height: 100%; background: var(--bg); color: var(--text); }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+      background:
+        radial-gradient(900px 500px at 15% -10%, rgba(91,157,255,.16), transparent 60%),
+        radial-gradient(700px 500px at 100% 100%, rgba(31,209,165,.10), transparent 60%),
+        var(--bg);
+      display: flex; justify-content: center; align-items: center;
+      padding: 24px 12px;
+      font-variant-numeric: tabular-nums;
+    }
+    .phone {
+      width: 420px; height: 880px; max-height: calc(100vh - 32px);
+      background: var(--phone);
+      border: 1px solid rgba(255,255,255,.12);
+      border-radius: 38px;
+      box-shadow: 0 30px 80px rgba(0,0,0,.55), inset 0 0 0 1px rgba(255,255,255,.03);
+      overflow: hidden; display: flex; flex-direction: column; position: relative;
+    }
+    .statusbar {
+      height: 34px; flex: 0 0 34px; display: flex; align-items: center; justify-content: space-between;
+      padding: 0 22px; font-size: 12px; color: #b9c7df; letter-spacing: .2px;
+    }
+    .statusbar .dots { display: flex; gap: 4px; align-items: center; }
+    .statusbar .dot { width: 5px; height: 5px; border-radius: 50%; background: #6d7f9c; }
+    .screen { flex: 1; overflow-y: auto; overflow-x: hidden; padding: 0 16px 16px; scroll-behavior: smooth; }
+    .screen::-webkit-scrollbar { width: 0; }
+    .top { display: flex; align-items: flex-start; justify-content: space-between; padding: 8px 0 12px; gap: 10px; }
+    .brand { display: flex; flex-direction: column; gap: 3px; }
+    .brand .logo { font-size: 22px; font-weight: 800; letter-spacing: -.4px; display: flex; align-items: center; gap: 8px; }
+    .logo-mark { width: 26px; height: 26px; border-radius: 8px; background: linear-gradient(135deg, #5b9dff, #8b5cf6); display: inline-flex; align-items: center; justify-content: center; font-size: 14px; color: white; box-shadow: 0 6px 16px rgba(91,157,255,.35); }
+    .brand .sub { font-size: 11px; color: var(--muted); }
+    .chip { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--line); background: rgba(255,255,255,.04); color: #cdd9ec; border-radius: 999px; padding: 5px 9px; font-size: 11px; white-space: nowrap; }
+    .chip .pulse { width: 6px; height: 6px; border-radius: 50%; background: var(--down); box-shadow: 0 0 0 4px rgba(31,209,165,.12); }
+    .chip.warn { color: #ffd38a; border-color: rgba(255,176,32,.28); background: rgba(255,176,32,.08); }
+    .chip.warn .pulse { background: var(--amber); box-shadow: 0 0 0 4px rgba(255,176,32,.12); }
+    .section { margin-top: 18px; }
+    .section-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 9px; gap: 8px; }
+    .section-title { font-size: 14px; font-weight: 700; color: #dfe9fb; }
+    .section-sub { font-size: 11px; color: var(--muted); }
+    .link { color: var(--blue-2); font-size: 11px; cursor: pointer; background: none; border: none; padding: 0; font-family: inherit; }
+    .card { background: linear-gradient(180deg, rgba(255,255,255,.035), rgba(255,255,255,.015)), var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 13px; }
+    .card + .card { margin-top: 10px; }
+    .index-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .index-card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 10px 9px; min-width: 0; }
+    .index-card .name { font-size: 10px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .index-card .val { font-size: 15px; font-weight: 700; margin-top: 4px; letter-spacing: -.2px; }
+    .index-card .pct { font-size: 11px; margin-top: 2px; }
+    .up { color: var(--up) !important; }
+    .down { color: var(--down) !important; }
+    .flat { color: var(--muted) !important; }
+    .model-strip { display: flex; align-items: center; gap: 11px; padding: 13px; border-radius: var(--radius); border: 1px solid rgba(91,157,255,.25); background: linear-gradient(120deg, rgba(91,157,255,.18), rgba(139,92,246,.12)); }
+    .model-strip .icon { width: 36px; height: 36px; border-radius: 11px; display: flex; align-items: center; justify-content: center; background: rgba(91,157,255,.2); font-size: 17px; }
+    .model-strip .grow { flex: 1; min-width: 0; }
+    .model-strip .t1 { font-size: 12px; font-weight: 700; }
+    .model-strip .t2 { font-size: 10px; color: #b5c7e6; margin-top: 3px; line-height: 1.45; }
+    .model-strip .arrow { color: #b8ccf0; font-size: 18px; }
+    .pills { display: flex; gap: 6px; flex-wrap: wrap; }
+    .pill { border: 1px solid var(--line); background: rgba(255,255,255,.03); color: #9fb0ca; border-radius: 999px; padding: 5px 10px; font-size: 11px; cursor: pointer; font-family: inherit; }
+    .pill.active { color: #fff; border-color: rgba(91,157,255,.65); background: rgba(91,157,255,.18); box-shadow: inset 0 0 0 1px rgba(91,157,255,.12); }
+    .stock-card { display: flex; flex-direction: column; gap: 9px; cursor: pointer; transition: transform .15s ease, border-color .15s ease; }
+    .stock-card:active { transform: scale(.992); border-color: rgba(91,157,255,.4); }
+    .stock-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+    .stock-id { display: flex; align-items: center; gap: 8px; min-width: 0; }
+    .rank-no { width: 22px; height: 22px; border-radius: 7px; background: rgba(91,157,255,.14); color: #9fc4ff; font-size: 11px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; flex: 0 0 22px; }
+    .rank-no.top { background: rgba(255,176,32,.16); color: #ffd078; }
+    .stock-name { font-size: 14px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .stock-code { font-size: 10px; color: var(--muted); margin-top: 2px; }
+    .stock-quote { text-align: right; flex: 0 0 auto; }
+    .stock-price { font-size: 15px; font-weight: 700; }
+    .stock-pct { font-size: 11px; margin-top: 2px; }
+    .score-row { display: flex; align-items: center; gap: 9px; }
+    .score-badge { font-size: 11px; font-weight: 800; color: #cfe2ff; min-width: 44px; }
+    .bar { height: 6px; flex: 1; border-radius: 99px; background: rgba(255,255,255,.07); overflow: hidden; }
+    .bar > i { display: block; height: 100%; border-radius: 99px; background: linear-gradient(90deg, #5b9dff, #8b5cf6); }
+    .conf { font-size: 10px; color: var(--muted); white-space: nowrap; }
+    .tag-row { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; }
+    .tag { font-size: 10px; border-radius: 6px; padding: 3px 6px; background: rgba(255,255,255,.05); color: #9fb0ca; border: 1px solid rgba(255,255,255,.05); }
+    .tag.risk { color: #ffd08a; background: rgba(255,176,32,.08); border-color: rgba(255,176,32,.16); }
+    .tag.good { color: #9fe5cf; background: rgba(31,209,165,.08); border-color: rgba(31,209,165,.15); }
+    .tag.blue { color: #b9d4ff; background: rgba(91,157,255,.10); border-color: rgba(91,157,255,.18); }
+    .spark { width: 100%; height: 34px; display: block; }
+    .detail-head { display: flex; align-items: center; justify-content: space-between; padding: 8px 0 10px; }
+    .back { width: 34px; height: 34px; border-radius: 11px; border: 1px solid var(--line); background: rgba(255,255,255,.04); color: #dbe7fb; font-size: 18px; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
+    .detail-title { flex: 1; margin-left: 10px; min-width: 0; }
+    .detail-title .n { font-size: 17px; font-weight: 800; }
+    .detail-title .c { font-size: 11px; color: var(--muted); margin-top: 3px; }
+    .detail-price { text-align: right; }
+    .detail-price .p { font-size: 22px; font-weight: 800; letter-spacing: -.4px; }
+    .detail-price .d { font-size: 12px; margin-top: 3px; }
+    .chart-card { padding: 10px 10px 4px; }
+    .chart-tabs { display: flex; gap: 6px; padding: 0 3px 8px; }
+    .chart-tabs .pill { padding: 4px 9px; font-size: 10px; }
+    .chart-svg { width: 100%; height: 142px; display: block; }
+    .pred-card { background: linear-gradient(150deg, rgba(91,157,255,.17), rgba(139,92,246,.08) 55%, rgba(255,255,255,.02)), var(--card); border-color: rgba(91,157,255,.26); }
+    .pred-top { display: flex; align-items: center; gap: 14px; }
+    .score-ring { width: 84px; height: 84px; border-radius: 50%; background: conic-gradient(var(--blue) calc(var(--p) * 1%), rgba(255,255,255,.08) 0); display: flex; align-items: center; justify-content: center; flex: 0 0 84px; position: relative; }
+    .score-ring::before { content: ""; position: absolute; inset: 7px; border-radius: 50%; background: #0f1a2e; }
+    .score-ring .num { position: relative; z-index: 1; font-size: 24px; font-weight: 800; letter-spacing: -1px; }
+    .score-ring .num small { font-size: 10px; color: var(--muted); font-weight: 500; margin-left: 1px; }
+    .pred-info { flex: 1; min-width: 0; }
+    .pred-label { font-size: 11px; color: #a9c4ef; }
+    .pred-ret { font-size: 19px; font-weight: 800; margin-top: 5px; color: #b9d4ff; }
+    .pred-sub { font-size: 10px; color: var(--muted); margin-top: 5px; line-height: 1.5; }
+    .vote { display: flex; align-items: center; gap: 8px; margin-top: 9px; }
+    .vote .vn { width: 72px; font-size: 11px; color: #b8c7dd; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .vote .bar { height: 5px; }
+    .vote .vv { width: 36px; text-align: right; font-size: 11px; color: #dbe8ff; }
+    .driver { display: flex; align-items: center; gap: 8px; margin-top: 9px; }
+    .driver .dn { width: 74px; font-size: 11px; color: #b8c7dd; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .driver .track { flex: 1; height: 8px; background: rgba(255,255,255,.06); border-radius: 99px; overflow: hidden; }
+    .driver .track > i { display: block; height: 100%; border-radius: 99px; }
+    .driver.pos .track > i { background: linear-gradient(90deg, rgba(255,92,92,.55), #ff5c5c); }
+    .driver.neg .track > i { background: linear-gradient(90deg, rgba(31,209,165,.45), #1fd1a5); }
+    .driver .dv { width: 46px; text-align: right; font-size: 11px; }
+    .driver.pos .dv { color: #ff9b9b; }
+    .driver.neg .dv { color: #72e5c9; }
+    .news { display: flex; gap: 9px; padding: 9px 0; border-bottom: 1px solid rgba(255,255,255,.05); }
+    .news:last-child { border-bottom: none; padding-bottom: 0; }
+    .news .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--blue); margin-top: 5px; flex: 0 0 6px; }
+    .news .nt { font-size: 12px; line-height: 1.5; color: #d8e5f9; }
+    .news .nm { font-size: 10px; color: var(--muted); margin-top: 3px; }
+    .actions { display: flex; gap: 8px; margin-top: 14px; }
+    .btn { flex: 1; border: 1px solid var(--line); background: rgba(255,255,255,.04); color: #e5efff; border-radius: 13px; padding: 11px 10px; font-size: 12px; font-weight: 700; cursor: pointer; font-family: inherit; }
+    .btn.primary { background: linear-gradient(135deg, #4f8cff, #7c5cff); border-color: transparent; color: white; box-shadow: 0 8px 20px rgba(79,140,255,.25); }
+    .btn:active { transform: scale(.985); }
+    .footer-note { font-size: 10px; color: #66758f; line-height: 1.6; margin: 16px 2px 8px; }
+    .tabbar { flex: 0 0 66px; display: flex; align-items: stretch; justify-content: space-around; border-top: 1px solid var(--line); background: rgba(10,17,30,.92); backdrop-filter: blur(14px); padding: 5px 6px 8px; }
+    .tab { flex: 1; border: none; background: transparent; color: #6f7f99; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font-size: 10px; cursor: pointer; font-family: inherit; border-radius: 12px; }
+    .tab .ic { font-size: 17px; line-height: 1; filter: grayscale(1); opacity: .75; }
+    .tab.active { color: #cfe2ff; background: rgba(91,157,255,.08); }
+    .tab.active .ic { filter: none; opacity: 1; }
+    .list-toolbar { display: flex; gap: 8px; align-items: center; margin: 8px 0 10px; }
+    .search { flex: 1; display: flex; align-items: center; gap: 7px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 9px 11px; }
+    .search input { width: 100%; border: none; outline: none; background: transparent; color: var(--text); font-size: 12px; font-family: inherit; }
+    .search input::placeholder { color: #64748b; }
+    select { background: var(--card); color: #c8d6eb; border: 1px solid var(--line); border-radius: 10px; padding: 8px 9px; font-size: 11px; font-family: inherit; outline: none; }
+    .model-card .mh { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .model-card .mn { font-size: 13px; font-weight: 700; }
+    .model-card .mv { font-size: 10px; color: var(--muted); margin-top: 2px; }
+    .status { font-size: 10px; border-radius: 999px; padding: 3px 7px; border: 1px solid var(--line); white-space: nowrap; }
+    .status.active { color: #9fe5cf; border-color: rgba(31,209,165,.25); background: rgba(31,209,165,.08); }
+    .status.shadow { color: #c4b5fd; border-color: rgba(167,139,250,.25); background: rgba(167,139,250,.08); }
+    .status.degraded { color: #ffd08a; border-color: rgba(255,176,32,.25); background: rgba(255,176,32,.08); }
+    .metric-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 10px; }
+    .metric { background: rgba(255,255,255,.035); border-radius: 10px; padding: 7px 6px; text-align: center; }
+    .metric .k { font-size: 9px; color: var(--muted); }
+    .metric .v { font-size: 12px; font-weight: 700; margin-top: 3px; color: #dbe8ff; }
+    .empty { text-align: center; padding: 42px 16px; color: var(--muted); font-size: 12px; line-height: 1.8; }
+    .toast { position: absolute; left: 50%; bottom: 82px; transform: translate(-50%, 14px); opacity: 0; pointer-events: none; background: rgba(20,32,54,.96); border: 1px solid rgba(91,157,255,.35); color: #e8f1ff; border-radius: 999px; padding: 9px 14px; font-size: 11px; transition: all .22s ease; box-shadow: 0 12px 28px rgba(0,0,0,.4); z-index: 20; white-space: nowrap; }
+    .toast.show { opacity: 1; transform: translate(-50%, 0); }
+    .banner { font-size: 10px; color: #a7b7d1; background: rgba(255,176,32,.07); border: 1px solid rgba(255,176,32,.16); border-radius: 11px; padding: 8px 10px; line-height: 1.55; margin-bottom: 10px; }
+    .banner b { color: #ffd38a; }
+    .watch-row { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-bottom: 1px solid rgba(255,255,255,.05); }
+    .watch-row:last-child { border-bottom: none; }
+    .watch-row .wi { flex: 1; min-width: 0; }
+    .watch-row .wn { font-size: 13px; font-weight: 700; }
+    .watch-row .wc { font-size: 10px; color: var(--muted); margin-top: 2px; }
+    .watch-row .wq { text-align: right; }
+    .watch-row .wp { font-size: 13px; font-weight: 700; }
+    .watch-row .wd { font-size: 10px; margin-top: 2px; }
+    .profile-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 0; border-bottom: 1px solid rgba(255,255,255,.05); }
+    .profile-row:last-child { border-bottom: none; }
+    .profile-row .pk { font-size: 12px; color: #d5e1f5; }
+    .profile-row .pv { font-size: 11px; color: var(--muted); }
+    .switch { width: 36px; height: 20px; border-radius: 99px; background: rgba(91,157,255,.55); position: relative; flex: 0 0 36px; }
+    .switch::after { content: ""; position: absolute; width: 16px; height: 16px; border-radius: 50%; background: white; top: 2px; right: 2px; box-shadow: 0 2px 5px rgba(0,0,0,.3); }
+    .kv { display: flex; justify-content: space-between; gap: 10px; font-size: 11px; color: #b8c7dd; padding: 7px 0; }
+    .kv span:last-child { color: #e4efff; font-weight: 600; }
+    @media (max-width: 480px) {
+      body { padding: 0; align-items: stretch; }
+      .phone { width: 100vw; height: 100vh; max-height: none; border-radius: 0; border: none; }
+      .statusbar { height: 28px; flex-basis: 28px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="phone">
+    <div class="statusbar">
+      <span>9:41</span>
+      <span class="dots"><i class="dot"></i><i class="dot"></i><i class="dot"></i><span style="margin-left:4px">5G</span></span>
+    </div>
+    <main class="screen" id="app"></main>
+    <nav class="tabbar" id="tabbar"></nav>
+    <div class="toast" id="toast"></div>
+  </div>
+
+  <script>
+    const state = {
+      tab: 'home',
+      detailCode: null,
+      horizon: '1d',
+      board: 'all',
+      query: '',
+      minConf: 0,
+      watch: ['600519', '300750', '000001'],
+      marketStatus: '交易中',
+      updatedAt: '10:32:15'
+    };
+
+    const stocks = [
+      {
+        code: '600519', name: '贵州茅台', board: '沪主板', price: 1520.00, pct: 0.85,
+        amount: '38.2亿', turnover: '0.42%', score: 82, conf: 78, exp: 1.1, low: 0.4, high: 1.8,
+        risk: '低', riskFlags: ['估值偏高'],
+        spark: [1490,1496,1492,1500,1508,1504,1512,1510,1516,1514,1518,1515,1519,1517,1521,1518,1522,1520,1521,1520],
+        votes: [['Ridge',78],['LightGBM',84],['CatBoost',81],['TCN',80],['Kronos·影子',73]],
+        drivers: [['盈利质量',0.42],['北向/资金',0.31],['20日动量',0.22],['低波动',0.12],['估值',-0.18]],
+        news: [['示例事件：季度经营数据更新，盈利质量保持稳定','示例数据 · 10:18'],['示例资讯：机构关注度上升，北向资金净流入','示例数据 · 09:52'],['示例公告：回购计划进展公告','示例数据 · 昨日']]
+      },
+      {
+        code: '300750', name: '宁德时代', board: '创业板', price: 265.30, pct: -0.42,
+        amount: '41.6亿', turnover: '1.28%', score: 76, conf: 69, exp: 0.8, low: 0.1, high: 1.5,
+        risk: '中', riskFlags: ['行业波动','高波动'],
+        spark: [270,268,269,266,267,264,265,263,266,264,267,265,266,264,265,263,266,265,264,265.3],
+        votes: [['Ridge',72],['LightGBM',80],['CatBoost',77],['TCN',74],['Kronos·影子',70]],
+        drivers: [['成长',0.36],['资金流',0.28],['20日动量',0.18],['估值',-0.12],['波动率',-0.10]],
+        news: [['示例事件：新能源产业链月度数据更新','示例数据 · 10:05'],['示例资讯：机构调研活动记录','示例数据 · 09:30']]
+      },
+      {
+        code: '688981', name: '中芯国际', board: '科创板', price: 88.60, pct: 1.35,
+        amount: '27.9亿', turnover: '2.31%', score: 71, conf: 63, exp: 0.6, low: -0.2, high: 1.4,
+        risk: '中', riskFlags: ['科创板20%','高波动'],
+        spark: [85,86,85.5,87,86.5,88,87.5,89,88.2,89.5,88.8,90,89.2,89.8,88.9,89.5,88.6,89.2,88.8,88.6],
+        votes: [['Ridge',68],['LightGBM',75],['CatBoost',72],['TCN',69],['Kronos·影子',66]],
+        drivers: [['20日动量',0.32],['换手率',0.24],['情绪',0.20],['估值',-0.15],['波动率',-0.12]],
+        news: [['示例事件：半导体行业景气度指标更新','示例数据 · 09:45'],['示例资讯：科创板成交活跃度提升','示例数据 · 09:10']]
+      },
+      {
+        code: '601318', name: '中国平安', board: '沪主板', price: 52.80, pct: 0.38,
+        amount: '18.4亿', turnover: '0.36%', score: 69, conf: 66, exp: 0.5, low: 0.0, high: 1.2,
+        risk: '低', riskFlags: ['宏观敏感'],
+        spark: [52.1,52.3,52.2,52.4,52.5,52.3,52.6,52.5,52.7,52.6,52.8,52.7,52.9,52.8,52.7,52.8,52.9,52.8,52.7,52.8],
+        votes: [['Ridge',67],['LightGBM',72],['CatBoost',70],['TCN',66],['Kronos·影子',64]],
+        drivers: [['估值',0.30],['盈利质量',0.24],['股息率',0.18],['20日动量',-0.08],['波动率',-0.06]],
+        news: [['示例事件：保险行业月度保费数据更新','示例数据 · 09:20'],['示例公告：董事会会议决议公告','示例数据 · 昨日']]
+      },
+      {
+        code: '000001', name: '平安银行', board: '深主板', price: 11.42, pct: -0.26,
+        amount: '9.8亿', turnover: '0.52%', score: 64, conf: 58, exp: 0.3, low: -0.3, high: 0.9,
+        risk: '低', riskFlags: ['银行权重'],
+        spark: [11.5,11.48,11.49,11.45,11.46,11.44,11.45,11.43,11.44,11.42,11.43,11.41,11.42,11.40,11.41,11.43,11.42,11.41,11.42,11.42],
+        votes: [['Ridge',62],['LightGBM',67],['CatBoost',65],['TCN',60],['Kronos·影子',59]],
+        drivers: [['估值',0.28],['股息率',0.22],['盈利质量',0.15],['20日动量',-0.10],['资金流',-0.08]],
+        news: [['示例事件：银行板块资金流向日报','示例数据 · 09:05'],['示例公告：季度报告披露安排','示例数据 · 昨日']]
+      },
+      {
+        code: '920001', name: '北交所示例', board: '北交所', price: 18.60, pct: 2.10,
+        amount: '1.2亿', turnover: '3.80%', score: 58, conf: 52, exp: 0.4, low: -0.8, high: 1.6,
+        risk: '高', riskFlags: ['北交所30%','流动性偏低'],
+        spark: [17.8,17.9,18.0,17.9,18.1,18.0,18.2,18.1,18.3,18.2,18.4,18.3,18.5,18.4,18.6,18.5,18.7,18.6,18.55,18.6],
+        votes: [['Ridge',55],['LightGBM',61],['CatBoost',58],['TCN',54],['Kronos·影子',50]],
+        drivers: [['情绪',0.26],['20日动量',0.22],['换手率',0.18],['流动性',-0.20],['波动率',-0.16]],
+        news: [['示例事件：北交所市场流动性观察','示例数据 · 09:00']]
+      }
+    ];
+
+    const models = [
+      { id:'ridge_v1.2', name:'Ridge 基线', type:'linear', version:'v1.2', status:'active', weight:0.20, ic:0.036, rankIc:0.044, icir:0.42, coverage:'98%', latency:'28ms', note:'稳定锚点；任何模型降级时兜底' },
+      { id:'lgbm_v1.4', name:'LightGBM', type:'gbdt', version:'v1.4', status:'active', weight:0.35, ic:0.041, rankIc:0.046, icir:0.48, coverage:'92%', latency:'86ms', note:'表格因子主力；非线性交互' },
+      { id:'catboost_v1.1', name:'CatBoost', type:'gbdt', version:'v1.1', status:'active', weight:0.25, ic:0.039, rankIc:0.044, icir:0.44, coverage:'91%', latency:'112ms', note:'类别特征/因子差异化' },
+      { id:'tcn_v0.9', name:'TCN 序列模型', type:'sequence', version:'v0.9', status:'shadow', weight:0.00, ic:0.033, rankIc:0.041, icir:0.31, coverage:'Top300', latency:'1.8s', note:'影子运行第 3 周；等待稳定增量' },
+      { id:'kronos_ft_0.3', name:'Kronos 微调', type:'foundation', version:'v0.3', status:'shadow', weight:0.00, ic:0.029, rankIc:0.038, icir:0.22, coverage:'Top50', latency:'12s', note:'研究模式；仅在详情页按需展示' },
+      { id:'finbert_cn_0.2', name:'FinBERT-CN 事件', type:'nlp', version:'v0.2', status:'degraded', weight:0.00, ic:0.012, rankIc:0.018, icir:0.10, coverage:'事件覆盖', latency:'320ms', note:'新闻源延迟；已降级，不参与集成' }
+    ];
+
+    const $ = (sel) => document.querySelector(sel);
+    const app = $('#app');
+    const tabbar = $('#tabbar');
+    const icons = { home:'⌂', rank:'▤', watch:'★', model:'◈', profile:'◉' };
+    const tabNames = { home:'首页', rank:'榜单', watch:'自选', model:'模型', profile:'我的' };
+
+    function fmt(v, digits = 2) { return Number(v).toFixed(digits); }
+    function cls(v) { return v > 0 ? 'up' : v < 0 ? 'down' : 'flat'; }
+    function sign(v, digits = 2) { return (v > 0 ? '+' : '') + Number(v).toFixed(digits) + '%'; }
+    function stock(code) { return stocks.find(s => s.code === code); }
+    function horizonLabel(h) { return h === '1d' ? '次日' : h === '5d' ? '5日' : '20日'; }
+    function scoreFor(s, h = state.horizon) { return Math.max(1, Math.min(99, Math.round(s.score - (h === '5d' ? 2 : h === '20d' ? 5 : 0)))); }
+    function expFor(s, h = state.horizon) { const m = h === '5d' ? 2.1 : h === '20d' ? 4.0 : 1; return { exp: s.exp * m, low: s.low * m, high: s.high * m }; }
+    function confLabel(c) { return c >= 70 ? '高' : c >= 55 ? '中' : '低'; }
+    function riskClass(r) { return r === '高' ? 'risk' : r === '中' ? 'risk' : 'good'; }
+
+    function sparkline(data, w = 360, h = 72, color = '#5b9dff') {
+      const min = Math.min(...data), max = Math.max(...data), pad = 4;
+      const pts = data.map((v, i) => [pad + i * (w - pad * 2) / (data.length - 1), h - pad - (v - min) / (max - min || 1) * (h - pad * 2)]);
+      const line = pts.map((p, i) => (i ? 'L' : 'M') + p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join(' ');
+      const area = line + ` L ${pts[pts.length - 1][0].toFixed(1)} ${h} L ${pts[0][0].toFixed(1)} ${h} Z`;
+      const gid = 'g' + Math.random().toString(36).slice(2, 8);
+      return `<svg class="spark" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="${gid}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${color}" stop-opacity=".28"/><stop offset="1" stop-color="${color}" stop-opacity="0"/></linearGradient></defs><path d="${area}" fill="url(#${gid})"/><path d="${line}" fill="none" stroke="${color}" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"/></svg>`;
+    }
+
+    function renderTabs() {
+      tabbar.innerHTML = Object.keys(tabNames).map(t => `<button class="tab ${state.tab === t && !state.detailCode ? 'active' : ''}" onclick="go('${t}')"><span class="ic">${icons[t]}</span><span>${tabNames[t]}</span></button>`).join('');
+      tabbar.style.display = state.detailCode ? 'none' : 'flex';
+    }
+
+    function go(tab) { state.tab = tab; state.detailCode = null; render(); }
+    function openDetail(code) { state.detailCode = code; render(); app.scrollTop = 0; }
+    function back() { state.detailCode = null; render(); }
+
+    function topHeader(title, sub) {
+      return `<div class="top"><div class="brand"><div class="logo"><span class="logo-mark">α</span>${title}</div><div class="sub">${sub}</div></div><div class="chip"><span class="pulse"></span>${state.marketStatus} · ${state.updatedAt}</div></div>`;
+    }
+
+    function stockCard(s, rank, compact = false) {
+      const sc = scoreFor(s), ex = expFor(s);
+      const color = s.pct >= 0 ? '#ff5c5c' : '#1fd1a5';
+      return `<article class="card stock-card" onclick="openDetail('${s.code}')">
+        <div class="stock-top">
+          <div class="stock-id"><span class="rank-no ${rank <= 3 ? 'top' : ''}">${rank}</span><div><div class="stock-name">${s.name}</div><div class="stock-code">${s.code} · ${s.board}</div></div></div>
+          <div class="stock-quote"><div class="stock-price" data-price-code="${s.code}">${fmt(s.price)}</div><div class="stock-pct ${cls(s.pct)}" data-pct-code="${s.code}">${sign(s.pct)}</div></div>
+        </div>
+        ${compact ? '' : sparkline(s.spark, 360, 36, color)}
+        <div class="score-row"><span class="score-badge">${sc} 分</span><div class="bar"><i style="width:${sc}%"></i></div><span class="conf">${confLabel(s.conf)}置信 · ${s.conf}</span></div>
+        <div class="tag-row"><span class="tag blue">预期 ${ex.exp >= 0 ? '+' : ''}${fmt(ex.exp)}%</span><span class="tag">区间 ${ex.low >= 0 ? '+' : ''}${fmt(ex.low)}% ~ ${ex.high >= 0 ? '+' : ''}${fmt(ex.high)}%</span>${s.riskFlags.map(f => `<span class="tag risk">${f}</span>`).join('')}</div>
+      </article>`;
+    }
+
+    function renderHome() {
+      const idx = [
+        ['上证指数','3557.74',-0.72],['深证成指','10310.05',-1.60],['创业板指','2189.33',-2.18],
+        ['科创50','1234.62',-2.25],['北证50','768.51',-3.47],['沪深300','—',0.00]
+      ];
+      const sorted = [...stocks].sort((a,b) => scoreFor(b) - scoreFor(a)).slice(0,4);
+      app.innerHTML = `
+        ${topHeader('AlphaLens', '多模型 A 股实时研究终端 · 示例数据')}
+        <div class="banner"><b>交互原型</b>：所有行情、预测、新闻均为演示数据，不是实时行情，也不构成投资建议。</div>
+        <div class="index-grid">${idx.slice(0,3).map(x => `<div class="index-card"><div class="name">${x[0]}</div><div class="val">${x[1]}</div><div class="pct ${cls(x[2])}">${x[1] === '—' ? '—' : sign(x[2])}</div></div>`).join('')}</div>
+        <div class="index-grid" style="margin-top:8px">${idx.slice(3).map(x => `<div class="index-card"><div class="name">${x[0]}</div><div class="val">${x[1]}</div><div class="pct ${cls(x[2])}">${x[1] === '—' ? '—' : sign(x[2])}</div></div>`).join('')}</div>
+        <div class="section"><div class="model-strip" onclick="go('model')"><div class="icon">◈</div><div class="grow"><div class="t1">3 个 Active 模型 · 平均置信 68</div><div class="t2">震荡 / 中波动 · 集成动态权重 · 预测 30s 刷新<br>TCN、Kronos 处于影子运行，不进入主榜单</div></div><div class="arrow">›</div></div></div>
+        <div class="section">
+          <div class="section-head"><div><div class="section-title">今日 Top 信号</div><div class="section-sub">综合分数 = 多模型 rank 集成 · 已过风险闸门</div></div><div class="pills">${['1d','5d','20d'].map(h => `<button class="pill ${state.horizon === h ? 'active' : ''}" onclick="setHorizon('${h}')">${horizonLabel(h)}</button>`).join('')}</div></div>
+          ${sorted.map((s,i) => stockCard(s, i+1)).join('')}
+        </div>
+        <div class="section"><div class="section-head"><div class="section-title">我的自选</div><button class="link" onclick="go('watch')">全部 ›</button></div>
+          <div class="card">${state.watch.map(code => { const s = stock(code); return s ? `<div class="watch-row" onclick="openDetail('${s.code}')"><div class="wi"><div class="wn">${s.name}</div><div class="wc">${s.code} · ${s.board} · ${confLabel(s.conf)}置信</div></div><div class="wq"><div class="wp ${cls(s.pct)}">${fmt(s.price)} <span style="font-size:10px">${sign(s.pct)}</span></div><div class="wd" style="color:#9fb0ca">预测 ${scoreFor(s)} 分</div></div></div>` : ''; }).join('') || '<div class="empty">暂无自选，去榜单添加</div>'}</div>
+        </div>
+        <div class="footer-note">预测为统计模型输出，存在失效与漂移风险；历史表现不代表未来收益。A 股 T+1、涨跌停、停牌与流动性约束已纳入研究口径，但不构成交易建议。</div>
+      `;
+    }
+
+    function setHorizon(h) { state.horizon = h; render(); }
+
+    function filteredStocks() {
+      let arr = stocks.filter(s => {
+        const q = state.query.trim().toLowerCase();
+        const okQ = !q || s.name.toLowerCase().includes(q) || s.code.includes(q);
+        const okB = state.board === 'all' || s.board === state.board;
+        return okQ && okB && s.conf >= state.minConf;
+      });
+      return arr.sort((a,b) => scoreFor(b) - scoreFor(a));
+    }
+
+    function renderRank() {
+      const list = filteredStocks();
+      app.innerHTML = `
+        <div class="top"><div class="brand"><div class="logo"><span class="logo-mark">▤</span>榜单</div><div class="sub">全 A 横截面预测 · ${horizonLabel(state.horizon)}周期</div></div><div class="chip"><span class="pulse"></span>${state.marketStatus}</div></div>
+        <div class="pills">${['1d','5d','20d'].map(h => `<button class="pill ${state.horizon === h ? 'active' : ''}" onclick="setHorizon('${h}')">${horizonLabel(h)}</button>`).join('')}</div>
+        <div class="list-toolbar"><div class="search"><span style="color:#6e7f99">⌕</span><input id="searchInput" placeholder="搜索代码 / 名称" value="${state.query}" oninput="onSearch(this.value)" /></div></div>
+        <div class="list-toolbar">
+          <select onchange="state.board=this.value; renderRankListOnly()"><option value="all">全部板块</option>${['沪主板','科创板','深主板','创业板','北交所'].map(b => `<option value="${b}" ${state.board===b?'selected':''}>${b}</option>`).join('')}</select>
+          <select onchange="state.minConf=Number(this.value); renderRankListOnly()"><option value="0">置信 ≥ 0</option><option value="55" ${state.minConf===55?'selected':''}>置信 ≥ 55</option><option value="65" ${state.minConf===65?'selected':''}>置信 ≥ 65</option><option value="70" ${state.minConf===70?'selected':''}>置信 ≥ 70</option></select>
+          <span id="rankCount" style="font-size:10px;color:#73839d;margin-left:auto">${list.length} 只</span>
+        </div>
+        <div id="rankList">${list.map((s,i) => stockCard(s, i+1, true)).join('') || '<div class="empty">没有符合筛选条件的股票<br>试试放宽置信度或板块</div>'}</div>
+        <div class="footer-note">榜单按集成分数排序；低置信/高风险股票不进入首页 Top 信号。分数不是上涨概率，历史同分位收益不代表未来。</div>
+      `;
+    }
+
+    function renderRankListOnly() {
+      const list = filteredStocks();
+      const el = $('#rankList');
+      if (el) el.innerHTML = list.map((s,i) => stockCard(s, i+1, true)).join('') || '<div class="empty">没有符合筛选条件的股票<br>试试放宽置信度或板块</div>';
+      const count = $('#rankCount');
+      if (count) count.textContent = list.length + ' 只';
+    }
+    function onSearch(v) { state.query = v; renderRankListOnly(); }
+
+    function renderDetail() {
+      const s = stock(state.detailCode);
+      if (!s) { state.detailCode = null; render(); return; }
+      const sc = scoreFor(s), ex = expFor(s);
+      const color = s.pct >= 0 ? '#ff5c5c' : '#1fd1a5';
+      const inWatch = state.watch.includes(s.code);
+      app.innerHTML = `
+        <div class="detail-head"><button class="back" onclick="back()">‹</button><div class="detail-title"><div class="n">${s.name}</div><div class="c">${s.code} · ${s.board} · 示例数据</div></div><div class="detail-price"><div class="p ${cls(s.pct)}" data-price-code="${s.code}">${fmt(s.price)}</div><div class="d ${cls(s.pct)}" data-pct-code="${s.code}">${sign(s.pct)}</div></div></div>
+        <div class="card chart-card">
+          <div class="chart-tabs"><button class="pill active">分时</button><button class="pill">日K</button><button class="pill">5日</button><span style="margin-left:auto;font-size:10px;color:#7b8ba5">成交 ${s.amount} · 换手 ${s.turnover}</span></div>
+          ${sparkline(s.spark, 360, 142, color)}
+          <div style="display:flex;justify-content:space-between;font-size:9px;color:#65758f;padding:2px 3px 6px"><span>09:30</span><span>11:30 / 13:00</span><span>15:00</span></div>
+        </div>
+        <div class="section"><div class="card pred-card">
+          <div class="pred-top"><div class="score-ring" style="--p:${sc}"><span class="num">${sc}<small>/100</small></span></div><div class="pred-info"><div class="pred-label">综合预测 · ${horizonLabel(state.horizon)} · T+1 口径</div><div class="pred-ret">预期 ${ex.exp >= 0 ? '+' : ''}${fmt(ex.exp)}%</div><div class="pred-sub">历史同分位区间 ${ex.low >= 0 ? '+' : ''}${fmt(ex.low)}% ~ ${ex.high >= 0 ? '+' : ''}${fmt(ex.high)}%<br>置信度 ${s.conf}（${confLabel(s.conf)}） · 模型一致性 ${Math.round(s.conf * 0.82)}%</div></div></div>
+          <div style="margin-top:13px;padding-top:11px;border-top:1px solid rgba(255,255,255,.07)">
+            <div style="display:flex;justify-content:space-between;font-size:10px;color:#8ea3c2;margin-bottom:2px"><span>模型投票</span><span>集成版本 ensemble_20261225</span></div>
+            ${s.votes.map(v => `<div class="vote"><span class="vn">${v[0]}</span><div class="bar"><i style="width:${v[1]}%;background:${v[0].includes('影子') ? 'linear-gradient(90deg,#7c6bb0,#a78bfa)' : 'linear-gradient(90deg,#5b9dff,#8b5cf6)'}"></i></div><span class="vv">${v[1]}</span></div>`).join('')}
+          </div>
+        </div></div>
+        <div class="section"><div class="section-head"><div><div class="section-title">预测依据</div><div class="section-sub">SHAP / 因子贡献（示例）</div></div><span class="tag blue">可解释</span></div>
+          <div class="card">${s.drivers.map(d => `<div class="driver ${d[1] >= 0 ? 'pos' : 'neg'}"><span class="dn">${d[0]}</span><div class="track"><i style="width:${Math.min(100, Math.abs(d[1]) / 0.45 * 100)}%"></i></div><span class="dv">${d[1] > 0 ? '+' : ''}${fmt(d[1])}</span></div>`).join('')}</div>
+        </div>
+        <div class="section"><div class="section-head"><div class="section-title">风险标签</div><span class="tag ${s.risk === '高' ? 'risk' : 'good'}">风险 ${s.risk}</span></div><div class="card"><div class="tag-row">${s.riskFlags.map(f => `<span class="tag risk">${f}</span>`).join('')}<span class="tag">T+1</span><span class="tag">${s.board === '科创板' || s.board === '创业板' ? '20%涨跌幅' : s.board === '北交所' ? '30%涨跌幅' : '10%涨跌幅'}</span></div><div class="footer-note" style="margin:10px 0 0">风险标签为规则+模型输出，点击可查看触发原因（原型未展开）。</div></div></div>
+        <div class="section"><div class="section-head"><div class="section-title">资讯 / 公告</div><span class="tag">示例</span></div><div class="card">${s.news.map(n => `<div class="news"><span class="dot"></span><div><div class="nt">${n[0]}</div><div class="nm">${n[1]}</div></div></div>`).join('')}</div></div>
+        <div class="actions"><button class="btn" onclick="toggleWatch('${s.code}')">${inWatch ? '✓ 已在自选' : '+ 加入自选'}</button><button class="btn primary" onclick="setAlert('${s.code}')">设置提醒</button></div>
+        <div class="footer-note">数据时间：示例 10:32:15 · 模型版本：ensemble_20261225 · 本页为研究信号，不构成投资建议。</div>
+      `;
+    }
+
+    function toggleWatch(code) {
+      if (state.watch.includes(code)) { state.watch = state.watch.filter(c => c !== code); toast('已从自选移除（原型）'); }
+      else { state.watch.push(code); toast('已加入自选（原型）'); }
+      render();
+    }
+    function setAlert(code) { const s = stock(code); toast(`已创建 ${s.name} 示例提醒（原型）`); }
+
+    function renderWatch() {
+      const rows = state.watch.map(code => stock(code)).filter(Boolean);
+      app.innerHTML = `
+        ${topHeader('自选', '自选股 · 提醒 · 模拟组合（示例）')}
+        <div class="section"><div class="section-head"><div class="section-title">自选股</div><span class="section-sub">${rows.length} 只</span></div>
+          <div class="card">${rows.length ? rows.map(s => `<div class="watch-row" onclick="openDetail('${s.code}')"><div class="wi"><div class="wn">${s.name} <span style="font-size:10px;color:#7b8ba5;font-weight:400">${s.code}</span></div><div class="wc">${s.board} · ${confLabel(s.conf)}置信 · ${s.riskFlags[0] || '无风险标签'}</div></div><div class="wq"><div class="wp ${cls(s.pct)}">${fmt(s.price)} <span style="font-size:10px">${sign(s.pct)}</span></div><div class="wd" style="color:#9fb0ca">预测 ${scoreFor(s)} 分 · ${confLabel(s.conf)}</div></div></div>`).join('') : '<div class="empty">暂无自选<br>去榜单或首页添加</div>'}</div>
+        </div>
+        <div class="section"><div class="section-head"><div><div class="section-title">模拟组合</div><div class="section-sub">纸面跟踪，不含实盘下单</div></div><span class="tag blue">P1</span></div>
+          <div class="card"><div class="kv"><span>近 20 日模拟收益</span><span class="up">+3.8%（示例）</span></div><div class="kv"><span>最大回撤</span><span class="down">-2.1%（示例）</span></div><div class="kv"><span>换手 / 成本假设</span><span>单边 10bp / T+1</span></div><div class="footer-note" style="margin:8px 0 0">模拟组合用于验证模型与成本假设，不代表真实收益；实盘交易能力不在 MVP 范围。</div></div>
+        </div>
+        <div class="section"><div class="section-head"><div class="section-title">提醒</div><span class="tag">3 条示例</span></div>
+          <div class="card"><div class="profile-row"><div><div class="pk">贵州茅台 · 分数上穿 85</div><div class="pv">置信度上升 / 评分突变</div></div><span class="tag good">已开启</span></div><div class="profile-row"><div><div class="pk">宁德时代 · 风险事件</div><div class="pv">高波动 / 行业事件</div></div><span class="tag good">已开启</span></div><div class="profile-row"><div><div class="pk">平安银行 · 价格下破 11.20</div><div class="pv">价格提醒</div></div><span class="tag good">已开启</span></div></div>
+        </div>
+        <div class="footer-note">提醒文案仅描述模型/行情状态，不包含“立即买入/卖出”等指令。</div>
+      `;
+    }
+
+    function renderModel() {
+      const active = models.filter(m => m.status === 'active');
+      app.innerHTML = `
+        ${topHeader('模型中心', '多模型集成 · 实时监控 · 版本可追溯')}
+        <div class="card model-strip" style="margin-bottom:10px"><div class="icon">◈</div><div class="grow"><div class="t1">集成：dynamic_icir_weighted_rank</div><div class="t2">Active ${active.length} 个 · Shadow 2 个 · Degraded 1 个<br>动态 ICIR 权重，单模型权重上限 40%，下限 5%</div></div></div>
+        ${models.map(m => `<div class="card model-card"><div class="mh"><div><div class="mn">${m.name} <span style="font-size:10px;color:#7b8ba5;font-weight:400">${m.version}</span></div><div class="mv">${m.note}</div></div><span class="status ${m.status}">${m.status === 'active' ? 'Active' : m.status === 'shadow' ? 'Shadow' : 'Degraded'}</span></div><div class="metric-row"><div class="metric"><div class="k">权重</div><div class="v">${Math.round(m.weight * 100)}%</div></div><div class="metric"><div class="k">实时 IC</div><div class="v">${m.ic.toFixed(3)}</div></div><div class="metric"><div class="k">RankIC</div><div class="v">${m.rankIc.toFixed(3)}</div></div><div class="metric"><div class="k">P95 延迟</div><div class="v">${m.latency}</div></div></div><div class="kv" style="margin-top:7px;padding-bottom:0"><span>覆盖率 ${m.coverage} · ICIR ${m.icir.toFixed(2)}</span><span style="color:#7b8ba5;font-weight:400">示例数据</span></div></div>`).join('')}
+        <div class="section"><div class="section-head"><div class="section-title">集成与降级规则</div><span class="tag blue">简版</span></div><div class="card"><div class="kv"><span>权重</span><span>softmax(η × 滚动 ICIR)，裁剪 5%–40%</span></div><div class="kv"><span>置信度</span><span>模型一致性 + 稳定性 + 历史校准</span></div><div class="kv"><span>降级</span><span>连续 5 日 IC &lt; 0 或延迟超 SLA → 权重 0</span></div><div class="kv"><span>兜底</span><span>Ridge 基线常驻；行情断流显示延迟</span></div><div class="footer-note" style="margin:9px 0 0">模型中心展示的 IC/权重为原型示例；真实上线需通过 walk-forward、4 周影子运行与灰度。</div></div></div>
+        <div class="footer-note">模型不是收益保证。历史回测、实时 IC 与论文结果均不能保证未来表现。</div>
+      `;
+    }
+
+    function renderProfile() {
+      app.innerHTML = `
+        ${topHeader('我的', '账号 · 偏好 · 合规')}
+        <div class="card" style="display:flex;align-items:center;gap:12px"><div style="width:46px;height:46px;border-radius:50%;background:linear-gradient(135deg,#5b9dff,#8b5cf6);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:18px">A</div><div style="flex:1"><div style="font-size:14px;font-weight:700">研究用户 · 示例</div><div style="font-size:10px;color:#7b8ba5;margin-top:3px">游客/设备绑定 · 数据最小化采集</div></div><span class="tag blue">PRO 试用</span></div>
+        <div class="section"><div class="section-head"><div class="section-title">刷新与展示</div></div><div class="card"><div class="profile-row"><div><div class="pk">行情刷新</div><div class="pv">交易时段 3s；后台停止</div></div><span class="tag good">实时</span></div><div class="profile-row"><div><div class="pk">预测刷新</div><div class="pv">全市场 30s；详情 10s</div></div><span class="tag good">标准</span></div><div class="profile-row"><div><div class="pk">深色模式</div><div class="pv">默认开启，适合盯盘</div></div><span class="switch"></span></div></div></div>
+        <div class="section"><div class="section-head"><div class="section-title">风险偏好（仅影响展示/筛选）</div></div><div class="card"><div class="pills"><button class="pill">保守</button><button class="pill active">均衡</button><button class="pill">进取</button></div><div class="footer-note" style="margin:10px 0 0">风险偏好不改变模型分数，只影响风险标签提示、榜单默认过滤与提醒阈值。</div></div></div>
+        <div class="section"><div class="section-head"><div class="section-title">合规与隐私</div></div><div class="card"><div class="profile-row"><div class="pk">风险揭示书</div><span class="pv">查看 ›</span></div><div class="profile-row"><div class="pk">数据来源与延迟说明</div><span class="pv">查看 ›</span></div><div class="profile-row"><div class="pk">隐私政策 / 第三方 SDK</div><span class="pv">查看 ›</span></div><div class="profile-row"><div class="pk">注销账号 / 导出数据</div><span class="pv">查看 ›</span></div></div></div>
+        <div class="footer-note">AlphaLens 原型 v0.1 · 不提供个性化投资建议、不承诺收益、不执行实盘交易。行情/预测数据为示例。</div>
+      `;
+    }
+
+    function render() {
+      if (state.detailCode) renderDetail();
+      else if (state.tab === 'home') renderHome();
+      else if (state.tab === 'rank') renderRank();
+      else if (state.tab === 'watch') renderWatch();
+      else if (state.tab === 'model') renderModel();
+      else renderProfile();
+      renderTabs();
+    }
+
+    let toastTimer = null;
+    function toast(msg) {
+      const el = $('#toast'); el.textContent = msg; el.classList.add('show');
+      clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove('show'), 1900);
+    }
+
+    // 模拟盘中 3 秒行情跳动（仅更新价格文本，不重绘页面）
+    setInterval(() => {
+      if (state.marketStatus !== '交易中') return;
+      stocks.forEach(s => {
+        const drift = (Math.random() - 0.48) * 0.0012;
+        s.price = Math.max(0.01, s.price * (1 + drift));
+        s.pct = Math.max(-30, Math.min(30, s.pct + drift * 100));
+      });
+      document.querySelectorAll('[data-price-code]').forEach(el => {
+        const s = stock(el.dataset.priceCode); if (s) el.textContent = fmt(s.price);
+      });
+      document.querySelectorAll('[data-pct-code]').forEach(el => {
+        const s = stock(el.dataset.pctCode); if (s) { el.textContent = sign(s.pct); el.className = el.className.replace(/\b(up|down|flat)\b/g, '').trim() + ' ' + cls(s.pct); }
+      });
+      const now = new Date();
+      state.updatedAt = String(now.getHours()).padStart(2,'0') + ':' + String(now.getMinutes()).padStart(2,'0') + ':' + String(now.getSeconds()).padStart(2,'0');
+      const chip = document.querySelector('.top .chip');
+      if (chip) chip.innerHTML = `<span class="pulse"></span>${state.marketStatus} · ${state.updatedAt}`;
+    }, 3000);
+
+    function applyHash() {
+      const h = decodeURIComponent(location.hash.replace(/^#\/?/, ''));
+      if (h.startsWith('detail/')) {
+        const code = h.split('/')[1];
+        if (stock(code)) { state.tab = 'home'; state.detailCode = code; }
+      } else if (['home', 'rank', 'watch', 'model', 'profile'].includes(h)) {
+        state.tab = h; state.detailCode = null;
+      }
+    }
+    window.addEventListener('hashchange', () => { applyHash(); render(); });
+    applyHash();
+    render();
+  </script>
+</body>
+</html>

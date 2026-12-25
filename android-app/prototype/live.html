@@ -1,0 +1,250 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="color-scheme" content="dark" />
+  <title>AlphaLens Live · 本地后端联调</title>
+  <style>
+    :root{--bg:#070d17;--phone:#0b1220;--card:#111b2d;--line:rgba(255,255,255,.08);--text:#eaf1ff;--muted:#8493ad;--blue:#5b9dff;--up:#ff5c5c;--down:#1fd1a5;--amber:#ffb020;--purple:#a78bfa}
+    *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+    html,body{margin:0;min-height:100%;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums}
+    body{display:flex;justify-content:center;align-items:center;padding:24px 12px;background:radial-gradient(900px 500px at 15% -10%,rgba(91,157,255,.16),transparent 60%),radial-gradient(700px 500px at 100% 100%,rgba(31,209,165,.10),transparent 60%),var(--bg)}
+    .phone{width:420px;height:880px;max-height:calc(100vh - 32px);background:var(--phone);border:1px solid rgba(255,255,255,.12);border-radius:38px;box-shadow:0 30px 80px rgba(0,0,0,.55);overflow:hidden;display:flex;flex-direction:column;position:relative}
+    .statusbar{height:34px;flex:0 0 34px;display:flex;align-items:center;justify-content:space-between;padding:0 22px;font-size:12px;color:#b9c7df}
+    .screen{flex:1;overflow-y:auto;padding:0 16px 18px}
+    .screen::-webkit-scrollbar{width:0}
+    .top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;padding:8px 0 12px}
+    .brand .logo{font-size:21px;font-weight:800;display:flex;align-items:center;gap:8px}
+    .logo-mark{width:26px;height:26px;border-radius:8px;background:linear-gradient(135deg,#5b9dff,#8b5cf6);display:inline-flex;align-items:center;justify-content:center;font-size:14px;color:#fff}
+    .brand .sub{font-size:10px;color:var(--muted);margin-top:3px}
+    .chip{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:rgba(255,255,255,.04);color:#cdd9ec;border-radius:999px;padding:5px 9px;font-size:10px;white-space:nowrap}
+    .chip .pulse{width:6px;height:6px;border-radius:50%;background:var(--down);box-shadow:0 0 0 4px rgba(31,209,165,.12)}
+    .chip.off .pulse{background:var(--amber);box-shadow:0 0 0 4px rgba(255,176,32,.12)}
+    .banner{font-size:10px;color:#a7b7d1;background:rgba(255,176,32,.07);border:1px solid rgba(255,176,32,.16);border-radius:11px;padding:8px 10px;line-height:1.55;margin-bottom:10px}
+    .banner b{color:#ffd38a}
+    .error{background:rgba(255,92,92,.08);border:1px solid rgba(255,92,92,.25);color:#ffb4b4;border-radius:11px;padding:9px 10px;font-size:11px;line-height:1.6;margin-bottom:10px}
+    .section{margin-top:16px}
+    .section-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;gap:8px}
+    .section-title{font-size:14px;font-weight:700}
+    .section-sub{font-size:10px;color:var(--muted);margin-top:2px}
+    .link{background:none;border:none;color:#9fc4ff;font-size:10px;cursor:pointer;font-family:inherit;padding:0}
+    .card{background:linear-gradient(180deg,rgba(255,255,255,.035),rgba(255,255,255,.015)),var(--card);border:1px solid var(--line);border-radius:16px;padding:12px}
+    .card+.card{margin-top:8px}
+    .index-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+    .index-card{background:var(--card);border:1px solid var(--line);border-radius:13px;padding:9px;min-width:0}
+    .index-card .n{font-size:9px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .index-card .v{font-size:14px;font-weight:700;margin-top:4px}
+    .index-card .p{font-size:10px;margin-top:2px}
+    .up{color:var(--up)}.down{color:var(--down)}.flat{color:var(--muted)}
+    .model-strip{display:flex;align-items:center;gap:10px;border:1px solid rgba(91,157,255,.25);background:linear-gradient(120deg,rgba(91,157,255,.18),rgba(139,92,246,.12));border-radius:16px;padding:12px}
+    .model-strip .ic{width:34px;height:34px;border-radius:10px;background:rgba(91,157,255,.2);display:flex;align-items:center;justify-content:center;font-size:16px}
+    .model-strip .t1{font-size:11px;font-weight:700}
+    .model-strip .t2{font-size:9px;color:#b5c7e6;margin-top:3px;line-height:1.5}
+    .row{display:flex;align-items:center;gap:9px;padding:9px 0;border-bottom:1px solid rgba(255,255,255,.05);cursor:pointer}
+    .row:last-child{border-bottom:none}
+    .rank{width:21px;height:21px;border-radius:6px;background:rgba(91,157,255,.14);color:#9fc4ff;font-size:10px;font-weight:700;display:flex;align-items:center;justify-content:center;flex:0 0 21px}
+    .rank.top{background:rgba(255,176,32,.16);color:#ffd078}
+    .grow{flex:1;min-width:0}
+    .name{font-size:13px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .meta{font-size:9px;color:var(--muted);margin-top:2px}
+    .quote{text-align:right;flex:0 0 auto}
+    .price{font-size:13px;font-weight:700}
+    .pct{font-size:10px;margin-top:2px}
+    .score-line{display:flex;align-items:center;gap:7px;margin-top:7px}
+    .score{font-size:10px;font-weight:800;color:#cfe2ff;min-width:38px}
+    .bar{height:5px;flex:1;background:rgba(255,255,255,.07);border-radius:99px;overflow:hidden}
+    .bar>i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#5b9dff,#8b5cf6)}
+    .conf{font-size:9px;color:var(--muted)}
+    .tags{display:flex;gap:5px;flex-wrap:wrap;margin-top:7px}
+    .tag{font-size:9px;border-radius:5px;padding:2px 5px;background:rgba(255,255,255,.05);color:#9fb0ca}
+    .tag.risk{color:#ffd08a;background:rgba(255,176,32,.08)}
+    .tag.blue{color:#b9d4ff;background:rgba(91,157,255,.10)}
+    .detail{margin-top:10px;border-color:rgba(91,157,255,.35);background:linear-gradient(150deg,rgba(91,157,255,.14),rgba(255,255,255,.02))}
+    .detail .big{font-size:26px;font-weight:800;color:#b9d4ff}
+    .driver{display:flex;align-items:center;gap:7px;margin-top:6px}
+    .driver .dn{width:74px;font-size:10px;color:#b8c7dd;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .driver .track{flex:1;height:6px;background:rgba(255,255,255,.06);border-radius:99px;overflow:hidden}
+    .driver .track>i{display:block;height:100%;border-radius:99px}
+    .driver.pos .track>i{background:var(--up)}.driver.neg .track>i{background:var(--down)}
+    .driver .dv{width:42px;text-align:right;font-size:10px}
+    .btn{border:1px solid var(--line);background:rgba(255,255,255,.04);color:#e5efff;border-radius:10px;padding:7px 10px;font-size:10px;font-weight:700;cursor:pointer;font-family:inherit}
+    .btn.primary{background:linear-gradient(135deg,#4f8cff,#7c5cff);border-color:transparent;color:#fff}
+    .model-card .mh{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+    .model-card .mn{font-size:12px;font-weight:700}
+    .model-card .mv{font-size:9px;color:var(--muted);margin-top:2px;line-height:1.45}
+    .status{font-size:9px;border-radius:99px;padding:2px 6px;border:1px solid var(--line);white-space:nowrap}
+    .status.active{color:#9fe5cf;border-color:rgba(31,209,165,.25);background:rgba(31,209,165,.08)}
+    .status.shadow{color:#c4b5fd;border-color:rgba(167,139,250,.25);background:rgba(167,139,250,.08)}
+    .status.degraded{color:#ffd08a;border-color:rgba(255,176,32,.25);background:rgba(255,176,32,.08)}
+    .metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin-top:8px}
+    .metric{background:rgba(255,255,255,.035);border-radius:8px;padding:6px 4px;text-align:center}
+    .metric .k{font-size:8px;color:var(--muted)}.metric .v{font-size:11px;font-weight:700;margin-top:2px;color:#dbe8ff}
+    .footer-note{font-size:9px;color:#66758f;line-height:1.6;margin:14px 2px 6px}
+    .toast{position:absolute;left:50%;bottom:24px;transform:translate(-50%,14px);opacity:0;pointer-events:none;background:rgba(20,32,54,.96);border:1px solid rgba(91,157,255,.35);color:#e8f1ff;border-radius:999px;padding:9px 14px;font-size:11px;transition:all .22s ease;box-shadow:0 12px 28px rgba(0,0,0,.4);z-index:20;white-space:nowrap}
+    .toast.show{opacity:1;transform:translate(-50%,0)}
+    @media(max-width:480px){body{padding:0;align-items:stretch}.phone{width:100vw;height:100vh;max-height:none;border-radius:0;border:none}.statusbar{height:28px;flex-basis:28px}}
+  </style>
+</head>
+<body>
+<div class="phone">
+  <div class="statusbar"><span>9:41</span><span>AlphaLens Live · 本地后端</span></div>
+  <main class="screen" id="app"></main>
+  <div class="toast" id="toast"></div>
+</div>
+<script>
+  const API = 'http://127.0.0.1:8000';
+  const WS_URL = 'ws://127.0.0.1:8000/v1/stream';
+  const state = { overview: null, rankings: null, models: null, alerts: [], connected: false, error: null, selected: null, prediction: null, lastTick: null, pendingShown: new Set() };
+  const app = document.getElementById('app');
+  const $ = (s) => document.querySelector(s);
+
+  function fmt(v, d = 2) { return Number(v).toFixed(d); }
+  function cls(v) { return v > 0 ? 'up' : v < 0 ? 'down' : 'flat'; }
+  function sign(v, d = 2) { return (v > 0 ? '+' : '') + Number(v).toFixed(d) + '%'; }
+  function statusLabel(s) { return { trading: '交易中', pre_open: '盘前', call_auction: '集合竞价', lunch_break: '午休', closed: '已收盘', non_trading_day: '非交易日' }[s] || s; }
+  function confLabel(v) { return v >= 70 ? '高' : v >= 55 ? '中' : '低'; }
+
+  async function api(path, opts) {
+    const resp = await fetch(API + path, opts);
+    if (!resp.ok) throw new Error('HTTP ' + resp.status);
+    return resp.json();
+  }
+
+  let toastTimer = null;
+  function toast(msg) {
+    const el = $('#toast'); el.textContent = msg; el.classList.add('show');
+    clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove('show'), 2400);
+  }
+
+  async function load() {
+    try {
+      const [ov, rk, md, al] = await Promise.all([
+        api('/v1/market/overview'),
+        api('/v1/rankings?horizon=1d&limit=8'),
+        api('/v1/models/status'),
+        api('/v1/alerts'),
+      ]);
+      state.overview = ov; state.rankings = rk; state.models = md; state.alerts = al; state.error = null;
+      render();
+    } catch (e) {
+      state.error = '无法连接后端：' + e.message + '。请先运行 python backend/server.py --port 8000';
+      render();
+    }
+  }
+
+  async function loadAlerts() {
+    try { state.alerts = await api('/v1/alerts'); } catch (e) {}
+  }
+
+  async function openDetail(code) {
+    try {
+      const p = await api(`/v1/stocks/${code}/prediction?horizon=1d`);
+      state.selected = code; state.prediction = p; render();
+    } catch (e) { toast('预测加载失败：' + e.message); }
+  }
+
+  async function createTestAlert() {
+    try {
+      await api('/v1/alerts', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code: '600519', type: 'price_above', threshold: 1.0 }) });
+      await loadAlerts();
+      await checkAlerts();
+      toast('已创建测试提醒：贵州茅台价格上破 1.0');
+      render();
+    } catch (e) { toast('创建失败：' + e.message); }
+  }
+
+  async function checkAlerts() {
+    try {
+      const pending = await api('/v1/notifications/pending');
+      for (const n of pending) {
+        if (state.pendingShown.has(n.id)) continue;
+        state.pendingShown.add(n.id);
+        toast(n.title || 'AlphaLens 提醒');
+        await api('/v1/notifications/ack', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: n.id }) });
+      }
+    } catch (e) {}
+  }
+
+  function connect() {
+    let ws;
+    try { ws = new WebSocket(WS_URL); } catch (e) { setTimeout(connect, 3000); return; }
+    ws.onopen = () => { state.connected = true; state.error = null; render(); };
+    ws.onmessage = (ev) => {
+      try {
+        const d = JSON.parse(ev.data);
+        state.overview = d.market;
+        state.rankings = { horizon: '1d', items: d.top, total: d.top.length, asOf: d.asOf, modelVersion: 'ws_stream', stale: false };
+        state.lastTick = d; state.connected = true; state.error = null;
+        render();
+        checkAlerts();
+      } catch (e) {}
+    };
+    ws.onclose = () => { state.connected = false; render(); setTimeout(connect, 3000); };
+    ws.onerror = () => { try { ws.close(); } catch (e) {} };
+  }
+
+  function indexGrid(indices) {
+    return `<div class="index-grid">${indices.slice(0, 6).map(x => `<div class="index-card"><div class="n">${x.name}</div><div class="v">${fmt(x.price)}</div><div class="p ${cls(x.pctChg)}">${sign(x.pctChg)}</div></div>`).join('')}</div>`;
+  }
+
+  function rankingRows(items) {
+    return items.map((s, i) => `<div class="row" onclick="openDetail('${s.code}')">
+      <span class="rank ${i < 3 ? 'top' : ''}">${s.rank || i + 1}</span>
+      <div class="grow"><div class="name">${s.name}</div><div class="meta">${s.code} · ${s.board} · ${confLabel(s.confidence)}置信</div>
+        <div class="score-line"><span class="score">${Number(s.score).toFixed(0)} 分</span><div class="bar"><i style="width:${Math.max(1, Math.min(100, s.score))}%"></i></div></div>
+        <div class="tags"><span class="tag blue">预期 ${sign(s.expectedReturn * 100)}</span>${(s.riskFlags || []).slice(0, 2).map(f => `<span class="tag risk">${f}</span>`).join('')}</div>
+      </div>
+      <div class="quote"><div class="price ${cls(s.pctChg)}">${fmt(s.price)}</div><div class="pct ${cls(s.pctChg)}">${sign(s.pctChg)}</div></div>
+    </div>`).join('');
+  }
+
+  function detailCard(p) {
+    if (!p) return '';
+    return `<div class="card detail">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px"><div><div class="section-title">${p.code} · ${p.horizon} 预测</div><div class="section-sub">${p.modelVersion} · ${p.asOf}</div></div><button class="link" onclick="state.selected=null;state.prediction=null;render()">收起</button></div>
+      <div style="display:flex;align-items:center;gap:14px;margin-top:10px"><div class="big">${Number(p.score).toFixed(0)}<span style="font-size:11px;color:#8493ad">/100</span></div><div><div style="font-size:14px;font-weight:700;color:#b9d4ff">预期 ${sign(p.expectedReturn.point * 100)}</div><div class="meta">区间 ${sign(p.expectedReturn.low * 100)} ~ ${sign(p.expectedReturn.high * 100)} · 置信 ${p.confidenceLabel}(${Number(p.confidence).toFixed(0)})</div></div></div>
+      <div style="margin-top:10px;padding-top:8px;border-top:1px solid rgba(255,255,255,.07)"><div class="meta" style="margin-bottom:5px">模型投票</div>${p.modelVotes.map(v => `<div class="driver pos"><span class="dn">${v.displayName}</span><div class="track"><i style="width:${Math.max(1, Math.min(100, v.score))}%"></i></div><span class="dv">${Number(v.score).toFixed(0)}</span></div>`).join('')}</div>
+      <div style="margin-top:10px"><div class="meta" style="margin-bottom:5px">因子贡献</div>${p.drivers.map(d => `<div class="driver ${d.contribution >= 0 ? 'pos' : 'neg'}"><span class="dn">${d.label}</span><div class="track"><i style="width:${Math.min(100, Math.abs(d.contribution) / 0.45 * 100)}%"></i></div><span class="dv">${d.contribution >= 0 ? '+' : ''}${fmt(d.contribution)}</span></div>`).join('')}</div>
+      <div class="tags" style="margin-top:9px">${p.riskFlags.map(f => `<span class="tag risk">${f.label}</span>`).join('')}</div>
+    </div>`;
+  }
+
+  function render() {
+    const st = app.scrollTop;
+    const ov = state.overview;
+    const rk = state.rankings;
+    const md = state.models;
+    const live = state.connected;
+    app.innerHTML = `
+      <div class="top"><div class="brand"><div class="logo"><span class="logo-mark">α</span>AlphaLens Live</div><div class="sub">本地后端联调 · WebSocket + REST · 示例数据</div></div><div class="chip ${live ? '' : 'off'}"><span class="pulse"></span>${live ? 'WS 已连接' : 'WS 重连中'}</div></div>
+      <div class="banner"><b>联调页面</b>：数据来自本地 <code>backend/server.py</code>（MOCK_DEMO），不是实时行情；所有预测不构成投资建议。</div>
+      ${state.error ? `<div class="error">${state.error}</div>` : ''}
+      ${ov ? indexGrid(ov.indices) : '<div class="card">正在加载市场概览…</div>'}
+      ${ov ? `<div class="section"><div class="model-strip"><div class="ic">◈</div><div class="grow"><div class="t1">${ov.modelSummary.activeModels} 个 Active 模型 · 平均置信 ${Number(ov.modelSummary.avgConfidence).toFixed(0)}</div><div class="t2">${ov.regime.label} / ${ov.regime.volatility}波动 · ${statusLabel(ov.marketStatus)} · 更新 ${state.lastTick ? state.lastTick.asOf : ov.asOf}<br>数据源 ${ov.source} · ${ov.stale ? 'stale' : 'fresh'}</div></div></div></div>` : ''}
+      <div class="section"><div class="section-head"><div><div class="section-title">今日 Top 信号</div><div class="section-sub">点击股票查看实时预测与因子贡献</div></div><span class="tag blue">WS</span></div>
+        <div class="card">${rk && rk.items.length ? rankingRows(rk.items) : '<div class="meta">等待榜单数据…</div>'}</div>
+        ${detailCard(state.prediction)}
+      </div>
+      <div class="section"><div class="section-head"><div><div class="section-title">提醒 / 通知 outbox</div><div class="section-sub">${state.alerts.length} 条提醒 · 服务端评估 + 本地 toast</div></div><button class="btn primary" onclick="createTestAlert()">测试提醒</button></div>
+        <div class="card">${state.alerts.length ? state.alerts.slice(0, 5).map(a => `<div class="row" style="cursor:default"><div class="grow"><div class="name" style="font-size:11px">${a.code} · ${a.type} ${a.threshold ?? ''}</div><div class="meta">${a.enabled ? '已开启' : '已关闭'} · ${a.lastTriggeredAt ? '最近触发 ' + a.lastTriggeredAt : '尚未触发'}</div></div><span class="tag ${a.enabled ? 'blue' : ''}">${a.enabled ? 'ON' : 'OFF'}</span></div>`).join('') : '<div class="meta">暂无提醒</div>'}</div>
+      </div>
+      <div class="section"><div class="section-head"><div><div class="section-title">模型中心</div><div class="section-sub">${md ? md.ensembleMethod + ' · ' + md.ensembleVersion : '等待模型状态'}</div></div>${md && md.runtime ? `<span class="tag blue">${md.runtime.runtime}</span>` : ''}</div>
+        ${md ? md.models.map(m => `<div class="card model-card"><div class="mh"><div><div class="mn">${m.displayName} ${m.version}</div><div class="mv">${m.note}</div></div><span class="status ${m.status}">${m.status}</span></div><div class="metrics"><div class="metric"><div class="k">权重</div><div class="v">${(m.weight * 100).toFixed(0)}%</div></div><div class="metric"><div class="k">IC</div><div class="v">${Number(m.ic).toFixed(3)}</div></div><div class="metric"><div class="k">RankIC</div><div class="v">${Number(m.rankIc).toFixed(3)}</div></div><div class="metric"><div class="k">P95</div><div class="v">${m.latencyP95Ms}ms</div></div></div></div>`).join('') : '<div class="card"><div class="meta">正在加载模型状态…</div></div>'}
+      </div>
+      <div class="footer-note">本页是本地后端联调控制台；数据为 MOCK_DEMO/公开接口示例，不构成投资建议。Android 客户端使用同一套 REST + WebSocket 协议。</div>
+    `;
+    app.scrollTop = st;
+  }
+
+  window.openDetail = openDetail;
+  window.createTestAlert = createTestAlert;
+  window.state = state;
+  window.render = render;
+
+  load();
+  connect();
+  setInterval(checkAlerts, 6000);
+</script>
+</body>
+</html>

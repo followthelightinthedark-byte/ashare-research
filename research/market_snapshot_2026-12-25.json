@@ -1,0 +1,60 @@
+{
+  "snapshot_date": "2026-12-25",
+  "timezone": "Asia/Shanghai",
+  "source": "东方财富公开行情接口 push2.eastmoney.com（clist/get、ulist.np/get）",
+  "note": "接口快照，非交易所官方统计；仅用于市场基线与数据接口核验，不构成投资建议。",
+  "a_share_universe": {
+    "total": 5939,
+    "by_board": {
+      "沪主板": 1847,
+      "科创板": 624,
+      "深主板": 1642,
+      "创业板": 1457,
+      "北交所": 369
+    },
+    "filter": "m:0+t:6,m:0+t:80,m:1+t:2,m:1+t:23,m:0+t:81+s:2048"
+  },
+  "indices": [
+    {
+      "code": "000001",
+      "name": "上证指数",
+      "close": 3557.74,
+      "pct_chg": -0.72,
+      "turnover_cny": 556386297557.3,
+      "turnover_yi": 5563.862975573
+    },
+    {
+      "code": "399001",
+      "name": "深证成指",
+      "close": 10310.05,
+      "pct_chg": -1.60,
+      "turnover_cny": 670110906949.9661,
+      "turnover_yi": 6701.109069499661
+    },
+    {
+      "code": "399006",
+      "name": "创业板指",
+      "close": 2189.33,
+      "pct_chg": -2.18,
+      "turnover_cny": 307385208340.41,
+      "turnover_yi": 3073.8520834041
+    },
+    {
+      "code": "000688",
+      "name": "科创50",
+      "close": 1234.62,
+      "pct_chg": -2.25,
+      "turnover_cny": 72665329731.2,
+      "turnover_yi": 726.653297312
+    },
+    {
+      "code": "899050",
+      "name": "北证50",
+      "close": 768.51,
+      "pct_chg": -3.47,
+      "turnover_cny": 8623460198.0,
+      "turnover_yi": 86.23460198
+    }
+  ],
+  "sh_sz_total_turnover_yi": 12264.972045072662
+}

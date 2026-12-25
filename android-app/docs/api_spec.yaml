@@ -1,0 +1,752 @@
+openapi: 3.0.3
+info:
+  title: AlphaLens API
+  version: 1.0.0
+  description: |
+    AlphaLens Android 客户端与 BFF 的接口契约（设计稿）。
+    所有预测均为模型研究输出，不构成投资建议；行情/预测响应必须带 asOf、source、stale。
+servers:
+  - url: https://api.alphalens.example.com
+    description: 生产（示例域名）
+tags:
+  - name: auth
+  - name: market
+  - name: prediction
+  - name: watchlist
+  - name: alerts
+  - name: models
+  - name: stream
+security:
+  - bearerAuth: []
+paths:
+  /v1/auth/device:
+    post:
+      tags: [auth]
+      summary: 设备注册/游客登录
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DeviceAuthRequest'
+      responses:
+        '200':
+          description: 返回短期 access token 与刷新 token
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+  /v1/market/overview:
+    get:
+      tags: [market]
+      summary: 首页市场概览
+      parameters:
+        - $ref: '#/components/parameters/IfNoneMatch'
+      responses:
+        '200':
+          description: 指数、市场状态、模型状态摘要
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MarketOverview'
+        '304':
+          description: Not Modified
+  /v1/stocks/search:
+    get:
+      tags: [market]
+      summary: 股票搜索（代码/名称/拼音）
+      parameters:
+        - name: q
+          in: query
+          required: true
+          schema: { type: string, minLength: 1, maxLength: 20 }
+        - name: limit
+          in: query
+          schema: { type: integer, default: 20, minimum: 1, maximum: 50 }
+      responses:
+        '200':
+          description: 搜索结果
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/StockBrief'
+  /v1/stocks/{code}/snapshot:
+    get:
+      tags: [market]
+      summary: 个股实时快照
+      parameters:
+        - $ref: '#/components/parameters/Code'
+      responses:
+        '200':
+          description: 实时行情快照
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StockSnapshot'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /v1/stocks/{code}/bars:
+    get:
+      tags: [market]
+      summary: 分时/日 K 线
+      parameters:
+        - $ref: '#/components/parameters/Code'
+        - name: interval
+          in: query
+          schema: { type: string, enum: [1m, 5m, 1d], default: 1m }
+        - name: limit
+          in: query
+          schema: { type: integer, default: 240, minimum: 1, maximum: 1000 }
+        - name: adjust
+          in: query
+          schema: { type: string, enum: [none, qfq, hfq], default: qfq }
+      responses:
+        '200':
+          description: K 线数组（按时间升序）
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Bar'
+  /v1/stocks/{code}/prediction:
+    get:
+      tags: [prediction]
+      summary: 个股多模型预测与解释
+      parameters:
+        - $ref: '#/components/parameters/Code'
+        - name: horizon
+          in: query
+          schema: { type: string, enum: [1d, 5d, 20d], default: 1d }
+        - name: includeExplanation
+          in: query
+          schema: { type: boolean, default: true }
+      responses:
+        '200':
+          description: 预测、模型投票、因子贡献、风险标签
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Prediction'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: 数据/模型版本不一致或暂不可用
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /v1/rankings:
+    get:
+      tags: [prediction]
+      summary: 全市场/筛选榜单
+      parameters:
+        - name: horizon
+          in: query
+          schema: { type: string, enum: [1d, 5d, 20d], default: 1d }
+        - name: limit
+          in: query
+          schema: { type: integer, default: 50, minimum: 1, maximum: 200 }
+        - name: offset
+          in: query
+          schema: { type: integer, default: 0, minimum: 0 }
+        - name: board
+          in: query
+          schema: { type: string, enum: [all, sh_main, star, sz_main, chinext, bse], default: all }
+        - name: industry
+          in: query
+          schema: { type: string }
+        - name: minConfidence
+          in: query
+          schema: { type: integer, minimum: 0, maximum: 100, default: 0 }
+        - name: riskLevel
+          in: query
+          schema: { type: string, enum: [all, low, medium, high], default: all }
+      responses:
+        '200':
+          description: 榜单
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RankingResponse'
+  /v1/watchlist:
+    get:
+      tags: [watchlist]
+      summary: 获取自选
+      responses:
+        '200':
+          description: 自选列表
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/WatchlistItem'
+    post:
+      tags: [watchlist]
+      summary: 加入自选
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [code]
+              properties:
+                code: { type: string, pattern: '^[0-9]{6}$' }
+                group: { type: string, default: '默认' }
+      responses:
+        '201':
+          description: 已加入
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WatchlistItem'
+  /v1/watchlist/{code}:
+    delete:
+      tags: [watchlist]
+      summary: 移除自选
+      parameters:
+        - $ref: '#/components/parameters/Code'
+      responses:
+        '204':
+          description: 已移除
+  /v1/alerts:
+    get:
+      tags: [alerts]
+      summary: 获取提醒
+      responses:
+        '200':
+          description: 提醒列表
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Alert'
+    post:
+      tags: [alerts]
+      summary: 创建提醒
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AlertCreate'
+      responses:
+        '201':
+          description: 已创建
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Alert'
+  /v1/alerts/{alertId}:
+    delete:
+      tags: [alerts]
+      summary: 删除提醒
+      parameters:
+        - name: alertId
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '204':
+          description: 已删除
+  /v1/models/status:
+    get:
+      tags: [models]
+      summary: 模型中心状态
+      responses:
+        '200':
+          description: 集成配置与各模型状态
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ModelCenter'
+  /v1/stream/ticket:
+    post:
+      tags: [stream]
+      summary: 获取短期 WebSocket 票据
+      responses:
+        '200':
+          description: 票据与 WebSocket 地址
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StreamTicket'
+  /v1/models/backtest:
+    get:
+      tags: [models]
+      summary: 最新 walk-forward 评估产物
+      responses:
+        '200':
+          description: 评估产物（合成或公开历史数据；见 data_source）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ModelBacktest'
+  /v1/push/register:
+    post:
+      tags: [alerts]
+      summary: 注册设备推送 token/provider
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PushRegisterRequest'
+      responses:
+        '200':
+          description: 注册结果
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PushRegisterResponse'
+  /v1/notifications/pending:
+    get:
+      tags: [alerts]
+      summary: 评估提醒并返回未推送通知 outbox
+      responses:
+        '200':
+          description: 待发送通知列表
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/PushNotification'
+  /v1/notifications/ack:
+    post:
+      tags: [alerts]
+      summary: 确认通知已处理
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [id]
+              properties:
+                id: { type: string }
+      responses:
+        '200':
+          description: 已确认
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  acked: { type: boolean }
+  /v1/stream/sse:
+    get:
+      tags: [stream]
+      summary: SSE 实时推送（每 3 秒 event: tick）
+      responses:
+        '200':
+          description: text/event-stream
+          content:
+            text/event-stream:
+              schema:
+                type: string
+  /v1/stream:
+    get:
+      tags: [stream]
+      summary: WebSocket 实时推送（HTTP Upgrade）
+      x-websocket: true
+      responses:
+        '101':
+          description: Switching Protocols；每 3 秒一帧 tick JSON
+  /v1/health:
+    get:
+      tags: [auth]
+      summary: 健康检查
+      security: []
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status: { type: string, example: ok }
+                  asOf: { type: string, format: date-time }
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  parameters:
+    Code:
+      name: code
+      in: path
+      required: true
+      schema: { type: string, pattern: '^[0-9]{6}$' }
+      description: 6 位 A 股代码（北交所 920 新号段）
+    IfNoneMatch:
+      name: If-None-Match
+      in: header
+      required: false
+      schema: { type: string }
+  responses:
+    BadRequest:
+      description: 请求参数错误
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    NotFound:
+      description: 资源不存在
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+  schemas:
+    Error:
+      type: object
+      required: [code, message]
+      properties:
+        code: { type: string, example: STALE_DATA }
+        message: { type: string }
+        traceId: { type: string }
+    DeviceAuthRequest:
+      type: object
+      required: [deviceId, platform]
+      properties:
+        deviceId: { type: string, description: 应用内随机生成，非硬件序列号 }
+        platform: { type: string, enum: [android] }
+        appVersion: { type: string }
+        pushToken: { type: string }
+    AuthResponse:
+      type: object
+      required: [accessToken, refreshToken, expiresIn]
+      properties:
+        accessToken: { type: string }
+        refreshToken: { type: string }
+        expiresIn: { type: integer, example: 3600 }
+        userId: { type: string }
+    StockBrief:
+      type: object
+      required: [code, name, exchange, board]
+      properties:
+        code: { type: string, example: '600519' }
+        name: { type: string, example: 贵州茅台 }
+        exchange: { type: string, enum: [SH, SZ, BJ] }
+        board: { type: string, enum: [沪主板, 科创板, 深主板, 创业板, 北交所] }
+        pinyin: { type: string }
+    IndexQuote:
+      type: object
+      required: [code, name, price, pctChg, asOf]
+      properties:
+        code: { type: string, example: '000001' }
+        name: { type: string, example: 上证指数 }
+        price: { type: number, example: 3557.74 }
+        pctChg: { type: number, example: -0.72 }
+        turnover: { type: number, description: 成交额（元） }
+        asOf: { type: string, format: date-time }
+        stale: { type: boolean, default: false }
+    MarketOverview:
+      type: object
+      required: [marketStatus, indices, asOf, source]
+      properties:
+        marketStatus: { type: string, enum: [pre_open, call_auction, trading, lunch_break, closed, non_trading_day] }
+        indices:
+          type: array
+          items: { $ref: '#/components/schemas/IndexQuote' }
+        breadth:
+          type: object
+          properties:
+            up: { type: integer }
+            down: { type: integer }
+            flat: { type: integer }
+            limitUp: { type: integer }
+            limitDown: { type: integer }
+        regime:
+          type: object
+          properties:
+            label: { type: string, example: 震荡 }
+            volatility: { type: string, example: 中 }
+            note: { type: string }
+        modelSummary:
+          type: object
+          properties:
+            activeModels: { type: integer, example: 3 }
+            avgConfidence: { type: number, example: 68.5 }
+            lastUpdate: { type: string, format: date-time }
+            degraded: { type: boolean, default: false }
+        asOf: { type: string, format: date-time }
+        source: { type: string, example: L1_LICENSED }
+        stale: { type: boolean, default: false }
+    StockSnapshot:
+      type: object
+      required: [code, name, board, price, pctChg, asOf, source]
+      properties:
+        code: { type: string }
+        name: { type: string }
+        board: { type: string }
+        price: { type: number }
+        pctChg: { type: number }
+        open: { type: number }
+        high: { type: number }
+        low: { type: number }
+        prevClose: { type: number }
+        volume: { type: number }
+        amount: { type: number }
+        turnover: { type: number }
+        volumeRatio: { type: number }
+        limitUpPrice: { type: number }
+        limitDownPrice: { type: number }
+        isSuspended: { type: boolean }
+        isST: { type: boolean }
+        asOf: { type: string, format: date-time }
+        source: { type: string }
+        stale: { type: boolean }
+    Bar:
+      type: object
+      required: [time, open, high, low, close, volume]
+      properties:
+        time: { type: string, format: date-time }
+        open: { type: number }
+        high: { type: number }
+        low: { type: number }
+        close: { type: number }
+        volume: { type: number }
+        amount: { type: number }
+        avgPrice: { type: number }
+    ModelVote:
+      type: object
+      required: [modelId, displayName, score, weight, status]
+      properties:
+        modelId: { type: string, example: lightgbm_v1 }
+        displayName: { type: string, example: LightGBM }
+        score: { type: number, minimum: 0, maximum: 100 }
+        weight: { type: number, minimum: 0, maximum: 1 }
+        status: { type: string, enum: [active, shadow, degraded] }
+        latencyMs: { type: integer }
+    FactorContribution:
+      type: object
+      required: [factor, label, contribution]
+      properties:
+        factor: { type: string, example: turnover_20 }
+        label: { type: string, example: 20日换手 }
+        contribution: { type: number, description: 对标准化分数的贡献，可正可负 }
+        direction: { type: string, enum: [positive, negative] }
+        category: { type: string, enum: [momentum, reversal, liquidity, volatility, value, quality, growth, flow, sentiment, event, market] }
+    RiskFlag:
+      type: object
+      required: [code, label, level]
+      properties:
+        code: { type: string, example: LOW_LIQUIDITY }
+        label: { type: string, example: 流动性偏低 }
+        level: { type: string, enum: [info, warning, critical] }
+        detail: { type: string }
+    Prediction:
+      type: object
+      required: [code, horizon, score, confidence, expectedReturn, asOf, modelVersion, stale]
+      properties:
+        code: { type: string }
+        horizon: { type: string, enum: [1d, 5d, 20d] }
+        score: { type: number, minimum: 0, maximum: 100, description: 综合分数 }
+        rankPct: { type: number, minimum: 0, maximum: 1, description: 全市场分位 }
+        expectedReturn:
+          type: object
+          properties:
+            point: { type: number, description: 历史同分位均值映射，不是保证 }
+            low: { type: number }
+            high: { type: number }
+            unit: { type: string, example: ratio }
+        confidence: { type: number, minimum: 0, maximum: 100 }
+        confidenceLabel: { type: string, enum: [高, 中, 低] }
+        modelAgreement: { type: number, minimum: 0, maximum: 1 }
+        regime: { type: string, example: 震荡 }
+        modelVotes:
+          type: array
+          items: { $ref: '#/components/schemas/ModelVote' }
+        drivers:
+          type: array
+          items: { $ref: '#/components/schemas/FactorContribution' }
+        riskFlags:
+          type: array
+          items: { $ref: '#/components/schemas/RiskFlag' }
+        asOf: { type: string, format: date-time }
+        modelVersion: { type: string, example: ensemble_20261225 }
+        featureVersion: { type: string }
+        stale: { type: boolean }
+        disclaimer: { type: string }
+    RankingItem:
+      type: object
+      required: [rank, code, name, price, pctChg, score, confidence, riskLevel]
+      properties:
+        rank: { type: integer }
+        code: { type: string }
+        name: { type: string }
+        board: { type: string }
+        price: { type: number }
+        pctChg: { type: number }
+        score: { type: number }
+        expectedReturn: { type: number }
+        confidence: { type: number }
+        riskLevel: { type: string, enum: [low, medium, high] }
+        riskFlags:
+          type: array
+          items: { type: string }
+        sparkline:
+          type: array
+          items: { type: number }
+        asOf: { type: string, format: date-time }
+    RankingResponse:
+      type: object
+      required: [horizon, items, asOf, modelVersion]
+      properties:
+        horizon: { type: string }
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/RankingItem' }
+        total: { type: integer }
+        asOf: { type: string, format: date-time }
+        modelVersion: { type: string }
+        stale: { type: boolean }
+    WatchlistItem:
+      type: object
+      required: [code, name, group, addedAt]
+      properties:
+        code: { type: string }
+        name: { type: string }
+        group: { type: string }
+        addedAt: { type: string, format: date-time }
+        snapshot: { $ref: '#/components/schemas/StockSnapshot' }
+        prediction: { $ref: '#/components/schemas/Prediction' }
+    Alert:
+      type: object
+      required: [id, code, type, enabled, createdAt]
+      properties:
+        id: { type: string }
+        code: { type: string }
+        type: { type: string, enum: [price_above, price_below, score_above, score_below, confidence_change, risk_event, limit_up, limit_down, suspend, resume] }
+        threshold: { type: number }
+        enabled: { type: boolean }
+        createdAt: { type: string, format: date-time }
+        lastTriggeredAt: { type: string, format: date-time }
+    AlertCreate:
+      type: object
+      required: [code, type]
+      properties:
+        code: { type: string, pattern: '^[0-9]{6}$' }
+        type: { type: string, enum: [price_above, price_below, score_above, score_below, confidence_change, risk_event, limit_up, limit_down, suspend, resume] }
+        threshold: { type: number }
+    ModelStatus:
+      type: object
+      required: [modelId, displayName, version, status, weight, ic, rankIc, coverage, latencyP95Ms]
+      properties:
+        modelId: { type: string }
+        displayName: { type: string }
+        version: { type: string }
+        type: { type: string, enum: [linear, gbdt, sequence, graph, foundation, risk, nlp] }
+        status: { type: string, enum: [active, shadow, degraded, retired] }
+        weight: { type: number }
+        ic: { type: number }
+        rankIc: { type: number }
+        icir: { type: number }
+        coverage: { type: number }
+        latencyP95Ms: { type: number }
+        lastTrainedAt: { type: string, format: date-time }
+        note: { type: string }
+    ModelCenter:
+      type: object
+      required: [ensembleVersion, models, asOf]
+      properties:
+        ensembleVersion: { type: string }
+        ensembleMethod: { type: string, example: dynamic_icir_weighted_rank }
+        models:
+          type: array
+          items: { $ref: '#/components/schemas/ModelStatus' }
+        regime:
+          type: object
+          properties:
+            label: { type: string }
+            volatility: { type: string }
+        asOf: { type: string, format: date-time }
+        disclaimer: { type: string }
+        backtest:
+          $ref: '#/components/schemas/ModelBacktest'
+        registry:
+          type: object
+          description: 模型注册表（models/updated_at）
+        runtime:
+          type: object
+          description: 当前推理提供器信息（runtime/trained/validation）
+    StreamTicket:
+      type: object
+      required: [ticket, wsUrl, expiresIn]
+      properties:
+        ticket: { type: string }
+        wsUrl: { type: string, example: wss://api.alphalens.example.com/v1/stream }
+        sseUrl: { type: string, example: https://api.alphalens.example.com/v1/stream/sse }
+        expiresIn: { type: integer, example: 60 }
+        topics:
+          type: array
+          items: { type: string, example: quotes:600519 }
+    PushRegisterRequest:
+      type: object
+      required: [deviceId, pushToken, provider]
+      properties:
+        deviceId: { type: string }
+        pushToken: { type: string }
+        provider: { type: string, example: fcm }
+    PushRegisterResponse:
+      type: object
+      required: [deviceId, registered]
+      properties:
+        deviceId: { type: string }
+        pushToken: { type: string }
+        provider: { type: string }
+        registered: { type: boolean }
+    PushNotification:
+      type: object
+      required: [id, title, text]
+      properties:
+        id: { type: string }
+        alertId: { type: string }
+        code: { type: string }
+        title: { type: string }
+        text: { type: string }
+        createdAt: { type: string, format: date-time }
+    IcSummary:
+      type: object
+      properties:
+        n_days: { type: integer }
+        mean_ic: { type: number }
+        icir: { type: number }
+        positive_rate: { type: number }
+    BacktestSummary:
+      type: object
+      properties:
+        n_periods: { type: integer }
+        annualized_return: { type: number }
+        sharpe: { type: number }
+        max_drawdown: { type: number }
+    BacktestMetrics:
+      type: object
+      properties:
+        ic: { $ref: '#/components/schemas/IcSummary' }
+        rank_ic: { $ref: '#/components/schemas/IcSummary' }
+        backtest: { $ref: '#/components/schemas/BacktestSummary' }
+    ModelBacktest:
+      type: object
+      properties:
+        generated_at: { type: string, format: date-time }
+        data_source: { type: string, example: SYNTHETIC_DEMO }
+        note: { type: string }
+        n_stocks: { type: integer }
+        n_days: { type: integer }
+        n_features: { type: integer }
+        models:
+          type: object
+          additionalProperties:
+            $ref: '#/components/schemas/BacktestMetrics'

@@ -1,0 +1,32 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+.pytest_cache/
+.venv/
+venv/
+.env
+.tmp_yaml/
+
+# Generated / large demo artifacts
+outputs/demo_features.csv.gz
+android-app/backend/state_test_tmp/
+android-app/backend/artifacts/state.sqlite3
+android-app/backend/artifacts/*.tmp
+android-app/backend/**/__pycache__/
+
+# Android / Gradle
+android-app/android/.gradle/
+android-app/android/build/
+android-app/android/app/build/
+android-app/android/local.properties
+android-app/android/.idea/
+android-app/android/*.iml
+android-app/android/app/*.iml
+*.apk
+*.aab
+
+# OS / editors
+.DS_Store
+Thumbs.db
+.vscode/
