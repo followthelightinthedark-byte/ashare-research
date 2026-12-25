@@ -1,5 +1,9 @@
 # AlphaLens 下一步落地：Mock 后端 + Android Compose 工程骨架
 
+> **最终个人产品口径（已实现）**：纯单机 Android，不接自建云端/电脑；手机联网直连公开行情，本地 Room/多因子/在线学习/预测偏差复盘/静态模型更新。
+> 最新单机版 APK：`android-app/android/artifacts/app-debug.apk`（CI `#51831498607` 构建成功）。
+> 早期 Mock 后端、WebSocket 后端、Render/云部署仅保留为研究/参考代码，不再是 App 运行依赖。
+
 本文件记录设计稿之后的实际落地内容，避免与设计阶段 README 混淆。
 
 ## 已完成

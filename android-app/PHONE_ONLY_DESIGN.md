@@ -1,5 +1,7 @@
 # AlphaLens Personal：仅手机 + 联网的个人研究产品设计
 
+> **重要更新**：本文件描述的是早期“手机 + 云端轻后端”方案；最终需求已改为**不接入云端**，实际实现为纯单机 Android（手机直连公开行情 + 本地计算/Room/在线学习/静态模型更新）。请以 `ON_DEVICE_ALGORITHM_EVALUATION.md`、`ONLINE_LEARNING_DESIGN.md` 与 Android 源码为准，本文件仅作历史设计参考。
+
 > 目标用户：只有一台 Android 手机、联网、用于个人学习研究的用户。  
 > 前提：不需要电脑常开，不上架应用商店，不接实盘交易。
 

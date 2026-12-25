@@ -2,6 +2,10 @@
 
 本目录是「调研所有 A 股数据，并搜集相关预测算法」的落地交付物，包含三层：
 
+> **最终个人产品（单机 Android，不接云端）**：手机联网直连公开行情 + 本地多因子/在线学习 + 预测偏差复盘 + 静态模型自动更新。  
+> 最新 APK：`android-app/android/artifacts/app-debug.apk`；CI `#51831498607` 构建成功。  
+> 单机设计：[ON_DEVICE_ALGORITHM_EVALUATION.md](android-app/ON_DEVICE_ALGORITHM_EVALUATION.md)、[ONLINE_LEARNING_DESIGN.md](android-app/ONLINE_LEARNING_DESIGN.md)。早期云端/PC 文档仅作历史参考。
+
 > GitHub：[followthelightinthedark-byte/ashare-research](https://github.com/followthelightinthedark-byte/ashare-research)  
 > CI：`AlphaLens CI #51823255658` 已成功；debug APK 位于 `android-app/android/artifacts/app-debug.apk`。
 
