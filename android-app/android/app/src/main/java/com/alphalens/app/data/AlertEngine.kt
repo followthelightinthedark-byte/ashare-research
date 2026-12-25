@@ -28,40 +28,9 @@ object AlertEngine {
             val top = tops[alert.code]
             val price = quote?.price ?: top?.price ?: continue
             val name = quote?.name ?: top?.name ?: alert.code
-            var triggered = false
-            var title = ""
-            var text = ""
-            when (alert.type) {
-                "price_above" -> if (alert.threshold != null && price >= alert.threshold) {
-                    triggered = true
-                    title = "$name · 价格上破 ${alert.threshold}"
-                    text = "最新价 ${"%.2f".format(price)}，触发价格提醒（研究信号，不构成投资建议）"
-                }
-                "price_below" -> if (alert.threshold != null && price <= alert.threshold) {
-                    triggered = true
-                    title = "$name · 价格下破 ${alert.threshold}"
-                    text = "最新价 ${"%.2f".format(price)}，触发价格提醒（研究信号，不构成投资建议）"
-                }
-                "score_above" -> if (top != null && alert.threshold != null && top.score >= alert.threshold) {
-                    triggered = true
-                    title = "$name · 评分上穿 ${alert.threshold.toInt()}"
-                    text = "综合评分 ${top.score.toInt()}，置信度 ${top.confidence.toInt()}（研究信号，不构成投资建议）"
-                }
-                "score_below" -> if (top != null && alert.threshold != null && top.score <= alert.threshold) {
-                    triggered = true
-                    title = "$name · 评分下穿 ${alert.threshold.toInt()}"
-                    text = "综合评分 ${top.score.toInt()}，置信度 ${top.confidence.toInt()}（研究信号，不构成投资建议）"
-                }
-                "risk_event" -> if (top != null && (top.riskLevel == "high" || top.riskLevel == "medium")) {
-                    triggered = true
-                    title = "$name · 风险事件提醒"
-                    text = "风险等级 ${top.riskLevel} · 标签 ${top.riskFlags.joinToString("、").ifBlank { "无" }}（研究信号，不构成投资建议）"
-                }
-            }
-            if (triggered) {
-                lastTriggered[alert.id] = now
-                AlertNotifier.notify(context, alert, title, text)
-            }
+            val signal = AlertRules.evaluate(alert, price, name, top) ?: continue
+            lastTriggered[alert.id] = now
+            AlertNotifier.notify(context, alert, signal.title, signal.text)
         }
     }
 }

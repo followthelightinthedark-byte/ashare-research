@@ -15,6 +15,7 @@
 - 状态持久化：`state_store.py` 用 SQLite 保存自选/提醒/通知 outbox/推送 token；`--state-db` 启用，重启后恢复；
 - GitHub 推送：仓库已创建并推送至 https://github.com/followthelightinthedark-byte/ashare-research ；
 - CI 构建：GitHub Actions `AlphaLens CI #51823255658` 成功（backend-tests + android-build）；artifact 已下载为 `android-app/android/artifacts/app-debug.apk`；
+- Android 单元测试：`AlertRulesTest` + `ModelsTest`（纯 JVM，不依赖设备）；CI 的 `android-build` 先跑 `testDebugUnitTest` 再 `assembleDebug`；
 - 测试：`backend/tests/` 共 21 个测试全部通过（REST/SSE/WebSocket/实时适配器/推送分发/网关载荷/模型回测产物/真实特征推理/OpenAPI 契约/状态持久化）。
 
 ### 2. Android Compose 工程骨架（已接 Mock 后端）

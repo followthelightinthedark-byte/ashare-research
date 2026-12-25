@@ -61,3 +61,4 @@ app/src/main/java/com/alphalens/app/
 - release/main 默认禁止明文流量；debug 通过 `src/debug/res/xml/network_security_config.xml` 仅放行 `10.0.2.2/127.0.0.1/localhost` 访问本地 Mock 服务；生产 release 必须 HTTPS/WSS。
 - 所有数据为 MOCK_DEMO；不提供个性化投资建议、不承诺收益、不执行实盘交易。
 - 合规模板见 `../compliance/`（风险揭示、隐私政策、数据许可、发布与安全清单）。
+- JVM 单元测试：`app/src/test/.../AlertRulesTest.kt`、`ModelsTest.kt`；CI 执行 `gradle testDebugUnitTest assembleDebug`。
