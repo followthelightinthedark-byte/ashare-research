@@ -20,6 +20,8 @@
 - UI 自动化：独立手动 workflow `android-emulator.yml`（API 34 模拟器，`workflow_dispatch`）运行 `connectedDebugAndroidTest`；主 CI 不依赖模拟器，避免启动超时阻塞 APK 交付；
 - 个人使用模式：`ServerConfig` + “我的”页服务器地址设置，手机无需重新打包即可填写电脑局域网后端地址；`start_personal.ps1` 自动打印手机应填地址并启动 `0.0.0.0:8000`；
 - 仅手机+联网模式：新增 `PHONE_ONLY_DESIGN.md`、`cloud/Dockerfile`、`render.yaml`、`cloud/README.md`；App 内支持服务器地址 + 访问令牌；后端支持 `ALPHALENS_API_TOKEN` Bearer 鉴权；
+- 纯单机算法/偏差分析设计：`ON_DEVICE_ALGORITHM_EVALUATION.md`；参考实现 `ashare/evaluation.py`（预测 vs 实际 bias/MAE/RMSE/方向准确率/区间覆盖/分组对比），测试 `tests/test_evaluation.py`；
+- 在线学习/自动更新设计：`ONLINE_LEARNING_DESIGN.md`；参考实现 `ashare/online.py` 的 `OnlineRidge`（带遗忘因子 RLS、残差截断、状态序列化），测试 `tests/test_online.py`；
 - 测试：`backend/tests/` 共 22 个测试全部通过（REST/SSE/WebSocket/实时适配器/推送分发/网关载荷/模型回测产物/真实特征推理/OpenAPI 契约/状态持久化/访问令牌鉴权）。
 
 ### 2. Android Compose 工程骨架（已接 Mock 后端）

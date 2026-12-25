@@ -58,25 +58,26 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
-import com.alphalens.app.data.AlphaLensApi
 import com.alphalens.app.data.AlertEngine
 import com.alphalens.app.data.ConsentStore
 import com.alphalens.app.data.FactorContribution
 import com.alphalens.app.data.IndexQuote
 import com.alphalens.app.data.LocalCache
+import com.alphalens.app.data.LocalPredictionEntity
+import com.alphalens.app.data.LocalRepository
+import com.alphalens.app.data.ModelUpdater
 import com.alphalens.app.data.MarketOverview
-import com.alphalens.app.data.MarketSocket
 import com.alphalens.app.data.ModelCenter
 import com.alphalens.app.data.ModelVote
 import com.alphalens.app.data.Prediction
 import com.alphalens.app.data.RankingItem
 import com.alphalens.app.data.RankingResponse
 import com.alphalens.app.data.RiskFlag
-import com.alphalens.app.data.ServerConfig
 import com.alphalens.app.data.StockSnapshot
 import com.alphalens.app.data.WatchlistItem
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 
 private val UpRed = Color(0xFFFF5C5C)
 private val DownGreen = Color(0xFF1FD1A5)
@@ -137,7 +138,7 @@ fun AlphaLensApp() {
                     "rank" -> RankScreen(onOpen = { detailCode = it })
                     "watch" -> WatchScreen(onOpen = { detailCode = it })
                     "model" -> ModelScreen()
-                    else -> ProfileScreen(onServerSaved = { tab = "home" })
+                    else -> ProfileScreen()
                 }
             }
         }
@@ -148,64 +149,32 @@ fun AlphaLensApp() {
 private fun HomeScreen(onOpen: (String) -> Unit, onModel: () -> Unit) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
-    val scope = rememberCoroutineScope()
     var overview by remember { mutableStateOf<MarketOverview?>(null) }
     var rankings by remember { mutableStateOf<RankingResponse?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
     var liveState by remember { mutableStateOf("connecting") }
     var stale by remember { mutableStateOf(true) }
-    val stream = remember {
-        MarketSocket(
-            onTick = { tick ->
-                overview = tick.market
-                val next = RankingResponse(
-                    horizon = "1d",
-                    items = tick.top,
-                    total = tick.top.size,
-                    asOf = tick.asOf,
-                    modelVersion = rankings?.modelVersion ?: "ensemble_20261225",
-                    stale = false,
-                )
-                rankings = next
-                scope.launch(Dispatchers.IO) {
-                    LocalCache.saveOverview(context, tick.market)
-                    LocalCache.saveRankings(context, next)
-                }
-                stale = false
-                liveState = "connected"
-                error = null
-                AlertEngine.evaluate(context, tick)
-            },
-            onState = { state ->
-                liveState = state
-                if (state == "connected") {
-                    stale = false
-                    error = null
-                }
-            },
-        )
-    }
+    var foreground by remember { mutableStateOf(true) }
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
             when (event) {
-                Lifecycle.Event.ON_START -> stream.start()
-                Lifecycle.Event.ON_STOP -> stream.stop()
+                Lifecycle.Event.ON_START -> foreground = true
+                Lifecycle.Event.ON_STOP -> foreground = false
                 else -> Unit
             }
         }
         lifecycleOwner.lifecycle.addObserver(observer)
         if (lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) {
-            stream.start()
+            foreground = true
         }
         onDispose {
             lifecycleOwner.lifecycle.removeObserver(observer)
-            stream.stop()
         }
     }
-    LaunchedEffect(Unit) {
+    LaunchedEffect(foreground) {
+        if (!foreground) return@LaunchedEffect
         try {
-            val alertList = AlphaLensApi.getAlerts()
-            AlertEngine.setAlerts(alertList)
+            AlertEngine.setAlerts(LocalRepository.getAlerts())
         } catch (_: Exception) {
             // 提醒加载失败不阻塞行情/预测展示
         }
@@ -217,17 +186,30 @@ private fun HomeScreen(onOpen: (String) -> Unit, onModel: () -> Unit) {
         } catch (_: Exception) {
             // 缓存损坏/版本迁移失败时忽略，继续走网络
         }
-        try {
-            val ov = AlphaLensApi.getOverview()
-            val rk = AlphaLensApi.getRankings(limit = 5)
+        while (true) {
+            val ok = LocalRepository.refresh(context)
+            val ov = LocalRepository.getOverview()
+            val rk = LocalRepository.getRankings(limit = 5)
             overview = ov
             rankings = rk
-            LocalCache.saveOverview(context, ov)
-            LocalCache.saveRankings(context, rk)
-            stale = false
-            error = null
-        } catch (e: Exception) {
-            if (overview == null) error = e.message ?: "无法连接后端"
+            if (ok) {
+                LocalCache.saveOverview(context, ov)
+                LocalCache.saveRankings(context, rk)
+                stale = false
+                liveState = "connected"
+                error = null
+                runCatching { LocalRepository.evaluatePending(context) }
+            } else {
+                stale = true
+                liveState = "offline"
+                if (overview == null) error = "无法联网获取行情，请检查手机网络；可继续查看本地缓存。"
+            }
+            runCatching {
+                val tick = LocalRepository.streamTick(context)
+                AlertEngine.setAlerts(LocalRepository.getAlerts())
+                AlertEngine.evaluate(context, tick)
+            }
+            delay(15_000L)
         }
     }
     LazyColumn(
@@ -246,7 +228,7 @@ private fun HomeScreen(onOpen: (String) -> Unit, onModel: () -> Unit) {
             item { IndexRow(ov.indices) }
             item { ModelStrip(ov, onModel) }
         }
-        item { SectionTitle("今日 Top 信号", "综合分数 · 多模型 rank 集成 · 示例数据") }
+        item { SectionTitle("今日 Top 信号", "手机本地多因子 · 公开行情 · 无云端") }
         rankings?.items?.let { rows ->
             items(rows, key = { it.code }) { item -> RankingCard(item) { onOpen(item.code) } }
         }
@@ -378,7 +360,7 @@ private fun RankScreen(onOpen: (String) -> Unit) {
     LaunchedEffect(horizon) {
         error = null
         try {
-            ranking = AlphaLensApi.getRankings(horizon = horizon, limit = 50)
+            ranking = LocalRepository.getRankings(horizon = horizon, limit = 50)
         } catch (e: Exception) {
             error = e.message ?: "加载失败"
         }
@@ -420,9 +402,9 @@ private fun DetailScreen(code: String, onBack: () -> Unit) {
     val scope = rememberCoroutineScope()
     LaunchedEffect(code) {
         try {
-            snapshot = AlphaLensApi.getSnapshot(code)
-            prediction = AlphaLensApi.getPrediction(code, "1d")
-            bars = AlphaLensApi.getBars(code, "1m", 60).map { it.close.toFloat() }
+            snapshot = LocalRepository.getSnapshot(code)
+            prediction = LocalRepository.getPrediction(code, "1d")
+            bars = LocalRepository.getBars(code, "1m", 60).map { it.close.toFloat() }
         } catch (e: Exception) {
             error = e.message ?: "加载失败"
         }
@@ -490,7 +472,7 @@ private fun DetailScreen(code: String, onBack: () -> Unit) {
                         shape = RoundedCornerShape(13.dp),
                         modifier = Modifier.weight(1f).clickable {
                             scope.launch {
-                                runCatching { AlphaLensApi.addWatch(code) }
+                                runCatching { LocalRepository.addWatch(code) }
                                     .onSuccess { message = "已加入自选" }
                                     .onFailure { message = "操作失败：${it.message}" }
                             }
@@ -501,7 +483,7 @@ private fun DetailScreen(code: String, onBack: () -> Unit) {
                         shape = RoundedCornerShape(13.dp),
                         modifier = Modifier.weight(1f).clickable {
                             scope.launch {
-                                runCatching { AlphaLensApi.addAlert(code, "score_above", 85.0) }
+                                runCatching { LocalRepository.addAlert(code, "score_above", 85.0) }
                                     .onSuccess { message = "已创建示例提醒" }
                                     .onFailure { message = "操作失败：${it.message}" }
                             }
@@ -571,7 +553,7 @@ private fun WatchScreen(onOpen: (String) -> Unit) {
     LaunchedEffect(reload) {
         error = null
         try {
-            items = AlphaLensApi.getWatchlist()
+            items = LocalRepository.getWatchlist()
         } catch (e: Exception) {
             error = e.message ?: "加载失败"
         }
@@ -630,7 +612,7 @@ private fun ModelScreen() {
     var error by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(Unit) {
         try {
-            center = AlphaLensApi.getModels()
+            center = LocalRepository.getModels()
         } catch (e: Exception) {
             error = e.message ?: "加载失败"
         }
@@ -716,10 +698,22 @@ private fun Metric(k: String, v: String) {
 }
 
 @Composable
-private fun ProfileScreen(onServerSaved: () -> Unit) {
+private fun ProfileScreen() {
     val context = LocalContext.current
-    var serverUrl by remember { mutableStateOf(ServerConfig.baseUrl(context)) }
-    var accessToken by remember { mutableStateOf(ServerConfig.token(context)) }
+    val scope = rememberCoroutineScope()
+    var evaluated by remember { mutableStateOf<List<LocalPredictionEntity>>(emptyList()) }
+    var message by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(Unit) {
+        runCatching {
+            LocalRepository.evaluatePending(context)
+            evaluated = LocalRepository.getEvaluated(context)
+        }
+    }
+    val n = evaluated.size
+    val biases = evaluated.mapNotNull { it.bias }
+    val meanBias = if (biases.isNotEmpty()) biases.average() else 0.0
+    val mae = if (biases.isNotEmpty()) biases.map { kotlin.math.abs(it) }.average() else 0.0
+    val dirAcc = if (n > 0) evaluated.count { it.actualRet != null && ((it.predRet >= 0 && it.actualRet!! >= 0) || (it.predRet < 0 && it.actualRet!! < 0)) } / n.toDouble() else 0.0
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(16.dp),
@@ -728,46 +722,38 @@ private fun ProfileScreen(onServerSaved: () -> Unit) {
         item {
             Column {
                 Text("我的", fontSize = 24.sp, fontWeight = FontWeight.ExtraBold)
-                Text("账号 · 偏好 · 合规", fontSize = 11.sp, color = Muted)
+                Text("单机版 · 本地数据 · 合规", fontSize = 11.sp, color = Muted)
             }
         }
         item {
             Card(colors = CardDefaults.cardColors(containerColor = CardBg), shape = RoundedCornerShape(18.dp)) {
                 Column(modifier = Modifier.padding(14.dp)) {
-                    Text("后端服务器地址（个人使用）", fontSize = 14.sp, fontWeight = FontWeight.Bold)
-                    Text("手机与电脑需在同一 Wi-Fi；电脑运行 backend/server.py --host 0.0.0.0 --port 8000", fontSize = 10.sp, color = Muted, lineHeight = 15.sp, modifier = Modifier.padding(top = 4.dp))
-                    OutlinedTextField(
-                        value = serverUrl,
-                        onValueChange = { serverUrl = it },
-                        singleLine = true,
-                        label = { Text("例如 http://192.168.1.100:8000") },
-                        modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
-                    )
-                    OutlinedTextField(
-                        value = accessToken,
-                        onValueChange = { accessToken = it },
-                        singleLine = true,
-                        label = { Text("访问令牌（本地默认 demo；云端后端填写 ALPHALENS_API_TOKEN）") },
-                        modifier = Modifier.fillMaxWidth().padding(top = 6.dp),
-                    )
-                    Button(
-                        onClick = {
-                            ServerConfig.setBaseUrl(context, serverUrl)
-                            ServerConfig.setToken(context, accessToken)
-                            AlphaLensApi.setBaseUrl(ServerConfig.baseUrl(context))
-                            AlphaLensApi.setAuthToken(ServerConfig.token(context))
-                            onServerSaved()
-                        },
-                        modifier = Modifier.padding(top = 8.dp),
-                    ) { Text("保存并返回首页") }
+                    Text("预测复盘（本地）", fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                    Text("已到期 $n 条 · 平均偏差 ${"%.2f".format(meanBias * 100)}% · MAE ${"%.2f".format(mae * 100)}% · 方向准确率 ${"%.1f".format(dirAcc * 100)}%", fontSize = 10.sp, color = Muted, lineHeight = 15.sp, modifier = Modifier.padding(top = 4.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 8.dp)) {
+                        Button(onClick = {
+                            scope.launch {
+                                runCatching {
+                                    LocalRepository.evaluatePending(context)
+                                    evaluated = LocalRepository.getEvaluated(context)
+                                }.onFailure { message = "评估失败：${it.message}" }
+                            }
+                        }) { Text("评估到期预测", fontSize = 10.sp) }
+                        Button(onClick = {
+                            scope.launch {
+                                message = ModelUpdater.checkAndUpdate(context, force = true)
+                            }
+                        }) { Text("检查模型更新", fontSize = 10.sp) }
+                    }
+                    message?.let { Text(it, fontSize = 10.sp, color = Color(0xFF9FE5CF), modifier = Modifier.padding(top = 6.dp)) }
                 }
             }
         }
         item {
             Card(colors = CardDefaults.cardColors(containerColor = CardBg), shape = RoundedCornerShape(18.dp)) {
                 Column(modifier = Modifier.padding(14.dp)) {
-                    Text("研究用户 · 示例", fontSize = 14.sp, fontWeight = FontWeight.Bold)
-                    Text("游客/设备绑定 · 数据最小化采集", fontSize = 10.sp, color = Muted, modifier = Modifier.padding(top = 3.dp))
+                    Text("个人单机研究版", fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                    Text("不接云端 · 不上传自选/预测 · 数据本地保存", fontSize = 10.sp, color = Muted, modifier = Modifier.padding(top = 3.dp))
                 }
             }
         }
@@ -775,8 +761,8 @@ private fun ProfileScreen(onServerSaved: () -> Unit) {
             Card(colors = CardDefaults.cardColors(containerColor = CardBg), shape = RoundedCornerShape(18.dp)) {
                 Column(modifier = Modifier.padding(14.dp)) {
                     Text("刷新与展示", fontSize = 14.sp, fontWeight = FontWeight.Bold)
-                    ProfileRow("行情刷新", "交易时段 3s；后台停止")
-                    ProfileRow("预测刷新", "全市场 30s；详情 10s")
+                    ProfileRow("前台刷新", "15 秒轮询；全市场 60 秒缓存")
+                    ProfileRow("后台任务", "WorkManager 15 分钟刷新/评估")
                     ProfileRow("深色模式", "默认开启")
                 }
             }
@@ -792,7 +778,7 @@ private fun ProfileScreen(onServerSaved: () -> Unit) {
                 }
             }
         }
-        item { Text("AlphaLens MVP v0.1 · 不提供个性化投资建议、不承诺收益、不执行实盘交易。当前为 MOCK 示例数据。", fontSize = 10.sp, color = Muted, lineHeight = 16.sp) }
+        item { Text("AlphaLens 单机版 v0.2 · 本地多因子/在线学习/无云端；不提供个性化投资建议、不承诺收益、不执行实盘交易。", fontSize = 10.sp, color = Muted, lineHeight = 16.sp) }
     }
 }
 
@@ -824,8 +810,8 @@ private fun Tag(text: String, color: Color, bg: Color) {
 private fun ErrorCard(message: String) {
     Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF2A1B1B)), shape = RoundedCornerShape(14.dp)) {
         Column(modifier = Modifier.padding(13.dp)) {
-            Text("无法获取后端数据", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Color(0xFFFFB4B4))
-            Text("$message\n请先运行：python android-app/backend/server.py --port 8000（模拟器使用 10.0.2.2）", fontSize = 10.sp, color = Color(0xFFE2B8B8), lineHeight = 16.sp, modifier = Modifier.padding(top = 4.dp))
+            Text("无法联网获取行情", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Color(0xFFFFB4B4))
+            Text("$message\n请检查手机网络（Wi-Fi/4G/5G）；已缓存的数据仍可离线查看。", fontSize = 10.sp, color = Color(0xFFE2B8B8), lineHeight = 16.sp, modifier = Modifier.padding(top = 4.dp))
         }
     }
 }
@@ -858,7 +844,7 @@ private fun statusLabel(s: String): String = when (s) {
     else -> s
 }
 private fun liveLabel(s: String): String = when (s) {
-    "connected" -> "实时流已连接"
-    "reconnecting" -> "实时流重连中"
-    else -> "实时流连接中"
+    "connected" -> "本地已更新"
+    "offline" -> "离线/缓存"
+    else -> "加载中"
 }

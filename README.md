@@ -27,6 +27,8 @@
 - [AlphaLens 合规与发布清单](android-app/compliance/release_checklist.md)（风险揭示、隐私政策、数据许可、安全评审）
 - [AlphaLens 个人手机学习使用指南](android-app/PERSONAL_USE.md)（不上架、不接实盘；局域网后端 + debug APK）
 - [AlphaLens Personal 仅手机+联网产品设计](android-app/PHONE_ONLY_DESIGN.md)（云端轻后端、无需电脑常开）
+- [AlphaLens 单机版算法与预测偏差分析设计](android-app/ON_DEVICE_ALGORITHM_EVALUATION.md)（不接云端；本地多算法 + 预测/实际偏差复盘）
+- [AlphaLens 在线学习与自动更新设计](android-app/ONLINE_LEARNING_DESIGN.md)（策略实验室、手机 RLS 在线学习、manifest/签名模型更新）
 - [AlphaLens 云部署说明](android-app/cloud/README.md)（Render / Railway / Fly.io）
 
 ## 1. 快速开始

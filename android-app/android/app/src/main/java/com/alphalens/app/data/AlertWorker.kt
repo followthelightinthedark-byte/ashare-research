@@ -5,8 +5,8 @@ import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
 
 /**
- * 后台轮询兜底：每 15 分钟拉取服务端通知 outbox，发本地通知并 ack。
- * 生产环境应替换/补充为 FCM 或国内厂商推送；WorkManager 最小周期为 15 分钟。
+ * 后台兜底：每 15 分钟刷新本地行情、评估本地提醒、评估到期预测并做 RLS 在线更新。
+ * 单机版不连接任何自建后端。
  */
 class AlertWorker(
     appContext: Context,
@@ -14,13 +14,11 @@ class AlertWorker(
 ) : CoroutineWorker(appContext, params) {
     override suspend fun doWork(): Result {
         return try {
-            AlphaLensApi.setBaseUrl(ServerConfig.baseUrl(applicationContext))
-            AlphaLensApi.setAuthToken(ServerConfig.token(applicationContext))
-            val pending = AlphaLensApi.getPendingNotifications()
-            pending.forEach { item ->
-                AlertNotifier.notify(applicationContext, item.id, item.title, item.text)
-                AlphaLensApi.ackNotification(item.id)
-            }
+            LocalRepository.init(applicationContext)
+            LocalRepository.refresh(applicationContext, force = true)
+            AlertEngine.setAlerts(LocalRepository.getAlerts())
+            AlertEngine.evaluate(applicationContext, LocalRepository.streamTick(applicationContext))
+            LocalRepository.evaluatePending(applicationContext)
             Result.success()
         } catch (_: Exception) {
             Result.retry()

@@ -1,0 +1,7 @@
+{
+  "id": "local_ridge",
+  "version": "20261226",
+  "features": ["momentum60", "reversal1", "value", "liquidity", "size", "lowvol"],
+  "weights": [0.28, 0.12, 0.24, 0.14, 0.10, 0.12],
+  "note": "手机本地多因子默认权重；个人学习用途，不是实盘模型"
+}

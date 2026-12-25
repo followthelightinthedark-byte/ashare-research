@@ -1,0 +1,11 @@
+{
+  "schema_version": 1,
+  "app_min_version": "0.2.0",
+  "generated_at": "2026-12-26T00:00:00Z",
+  "model": {
+    "id": "local_ridge",
+    "version": "20261226",
+    "url": "https://raw.githubusercontent.com/followthelightinthedark-byte/ashare-research/main/android-app/models/ridge_model.json",
+    "sha256": "336700cbbed7fc576b89e8c4361fab06356235a7cc3c2e5730d23e6d5dede2c4"
+  }
+}

@@ -63,3 +63,4 @@ app/src/main/java/com/alphalens/app/
 - 所有数据为 MOCK_DEMO；不提供个性化投资建议、不承诺收益、不执行实盘交易。
 - 合规模板见 `../compliance/`（风险揭示、隐私政策、数据许可、发布与安全清单）。
 - JVM 单元测试：`app/src/test/.../AlertRulesTest.kt`、`ModelsTest.kt`；CI 执行 `gradle testDebugUnitTest assembleDebug`。
+- 在线学习与模型自动更新设计见 `../ONLINE_LEARNING_DESIGN.md`。

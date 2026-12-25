@@ -4,31 +4,28 @@ import android.Manifest
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
-import android.util.Log
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
-import androidx.lifecycle.lifecycleScope
 import androidx.work.ExistingPeriodicWorkPolicy
+import androidx.work.ExistingWorkPolicy
+import androidx.work.NetworkType
 import androidx.work.PeriodicWorkRequestBuilder
+import androidx.work.Constraints
+import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
-import com.alphalens.app.data.AlphaLensApi
 import com.alphalens.app.data.AlertWorker
-import com.alphalens.app.data.PushRegistrar
-import com.alphalens.app.data.ServerConfig
+import com.alphalens.app.data.LocalRepository
+import com.alphalens.app.data.ModelUpdateWorker
 import com.alphalens.app.ui.AlphaLensApp
 import com.alphalens.app.ui.theme.AlphaLensTheme
-import com.google.firebase.messaging.FirebaseMessaging
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.tasks.await
 import java.util.concurrent.TimeUnit
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        AlphaLensApi.setBaseUrl(ServerConfig.baseUrl(this))
-        AlphaLensApi.setAuthToken(ServerConfig.token(this))
+        LocalRepository.init(this)
         if (Build.VERSION.SDK_INT >= 33 &&
             ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
         ) {
@@ -39,15 +36,17 @@ class MainActivity : ComponentActivity() {
             ExistingPeriodicWorkPolicy.KEEP,
             PeriodicWorkRequestBuilder<AlertWorker>(15, TimeUnit.MINUTES).build(),
         )
-        lifecycleScope.launch {
-            runCatching {
-                val token = FirebaseMessaging.getInstance().token.await()
-                PushRegistrar.register(applicationContext, token, "fcm")
-            }.onFailure {
-                // 未配置 google-services.json / 设备无 Google 服务时静默降级，轮询兜底仍可用
-                Log.w("AlphaLens", "FCM token unavailable: ${it.message}")
-            }
-        }
+        val network = Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build()
+        WorkManager.getInstance(this).enqueueUniquePeriodicWork(
+            "alphalens_model_update",
+            ExistingPeriodicWorkPolicy.KEEP,
+            PeriodicWorkRequestBuilder<ModelUpdateWorker>(24, TimeUnit.HOURS).setConstraints(network).build(),
+        )
+        WorkManager.getInstance(this).enqueueUniqueWork(
+            "alphalens_model_update_once",
+            ExistingWorkPolicy.KEEP,
+            OneTimeWorkRequestBuilder<ModelUpdateWorker>().setConstraints(network).build(),
+        )
         setContent {
             AlphaLensTheme {
                 AlphaLensApp()
