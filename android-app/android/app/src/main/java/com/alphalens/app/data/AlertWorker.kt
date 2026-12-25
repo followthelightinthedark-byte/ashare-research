@@ -14,6 +14,7 @@ class AlertWorker(
 ) : CoroutineWorker(appContext, params) {
     override suspend fun doWork(): Result {
         return try {
+            AlphaLensApi.setBaseUrl(ServerConfig.baseUrl(applicationContext))
             val pending = AlphaLensApi.getPendingNotifications()
             pending.forEach { item ->
                 AlertNotifier.notify(applicationContext, item.id, item.title, item.text)

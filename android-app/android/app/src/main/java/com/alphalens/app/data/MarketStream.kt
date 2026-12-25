@@ -2,7 +2,6 @@ package com.alphalens.app.data
 
 import android.os.Handler
 import android.os.Looper
-import com.alphalens.app.BuildConfig
 import kotlinx.serialization.decodeFromString
 import kotlinx.serialization.json.Json
 import okhttp3.OkHttpClient
@@ -49,7 +48,7 @@ class MarketStream(
     private fun connect() {
         source?.cancel()
         val request = Request.Builder()
-            .url(BuildConfig.API_BASE_URL.trimEnd('/') + "/v1/stream/sse")
+            .url(AlphaLensApi.sseUrl())
             .header("Accept", "text/event-stream")
             .header("Authorization", "Bearer demo")
             .build()

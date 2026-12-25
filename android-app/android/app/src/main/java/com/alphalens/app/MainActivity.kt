@@ -13,8 +13,10 @@ import androidx.lifecycle.lifecycleScope
 import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
+import com.alphalens.app.data.AlphaLensApi
 import com.alphalens.app.data.AlertWorker
 import com.alphalens.app.data.PushRegistrar
+import com.alphalens.app.data.ServerConfig
 import com.alphalens.app.ui.AlphaLensApp
 import com.alphalens.app.ui.theme.AlphaLensTheme
 import com.google.firebase.messaging.FirebaseMessaging
@@ -25,6 +27,7 @@ import java.util.concurrent.TimeUnit
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        AlphaLensApi.setBaseUrl(ServerConfig.baseUrl(this))
         if (Build.VERSION.SDK_INT >= 33 &&
             ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
         ) {

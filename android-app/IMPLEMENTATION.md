@@ -18,6 +18,7 @@
 - Android 单元测试：`AlertRulesTest` + `ModelsTest`（纯 JVM，不依赖设备）；CI 的 `android-build` 先跑 `testDebugUnitTest` 再 `assembleDebug`；
 - APK 校验：CI 额外运行 `aapt dump badging` 与 `apksigner verify --print-certs`，产物 `apk-info.txt` 作为 artifact `alphalens-apk-info` 上传；
 - UI 自动化：CI 新增 `android-emulator-test` job（API 34 模拟器）运行 `connectedDebugAndroidTest`，验证首启合规页勾选→同意→进入首页流程；
+- 个人使用模式：`ServerConfig` + “我的”页服务器地址设置，手机无需重新打包即可填写电脑局域网后端地址；`start_personal.ps1` 自动打印手机应填地址并启动 `0.0.0.0:8000`；
 - 测试：`backend/tests/` 共 21 个测试全部通过（REST/SSE/WebSocket/实时适配器/推送分发/网关载荷/模型回测产物/真实特征推理/OpenAPI 契约/状态持久化）。
 
 ### 2. Android Compose 工程骨架（已接 Mock 后端）

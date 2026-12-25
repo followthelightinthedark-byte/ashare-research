@@ -40,7 +40,26 @@ object AlphaLensApi {
         .readTimeout(8, TimeUnit.SECONDS)
         .writeTimeout(8, TimeUnit.SECONDS)
         .build()
-    private val base = BuildConfig.API_BASE_URL.trimEnd('/')
+    @Volatile
+    private var base = BuildConfig.API_BASE_URL.trimEnd('/')
+
+    fun setBaseUrl(url: String) {
+        base = ServerConfig.normalize(url)
+    }
+
+    fun currentBaseUrl(): String = base
+
+    fun wsUrl(): String {
+        val b = base
+        val wsBase = when {
+            b.startsWith("https://") -> "wss://" + b.removePrefix("https://")
+            b.startsWith("http://") -> "ws://" + b.removePrefix("http://")
+            else -> b
+        }
+        return wsBase + "/v1/stream"
+    }
+
+    fun sseUrl(): String = base + "/v1/stream/sse"
 
     private fun execute(method: String, path: String, body: String? = null): String {
         val builder = Request.Builder()

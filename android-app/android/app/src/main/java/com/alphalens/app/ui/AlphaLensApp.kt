@@ -27,10 +27,12 @@ import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -70,6 +72,7 @@ import com.alphalens.app.data.Prediction
 import com.alphalens.app.data.RankingItem
 import com.alphalens.app.data.RankingResponse
 import com.alphalens.app.data.RiskFlag
+import com.alphalens.app.data.ServerConfig
 import com.alphalens.app.data.StockSnapshot
 import com.alphalens.app.data.WatchlistItem
 import kotlinx.coroutines.launch
@@ -134,7 +137,7 @@ fun AlphaLensApp() {
                     "rank" -> RankScreen(onOpen = { detailCode = it })
                     "watch" -> WatchScreen(onOpen = { detailCode = it })
                     "model" -> ModelScreen()
-                    else -> ProfileScreen()
+                    else -> ProfileScreen(onServerSaved = { tab = "home" })
                 }
             }
         }
@@ -713,7 +716,9 @@ private fun Metric(k: String, v: String) {
 }
 
 @Composable
-private fun ProfileScreen() {
+private fun ProfileScreen(onServerSaved: () -> Unit) {
+    val context = LocalContext.current
+    var serverUrl by remember { mutableStateOf(ServerConfig.baseUrl(context)) }
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(16.dp),
@@ -723,6 +728,29 @@ private fun ProfileScreen() {
             Column {
                 Text("我的", fontSize = 24.sp, fontWeight = FontWeight.ExtraBold)
                 Text("账号 · 偏好 · 合规", fontSize = 11.sp, color = Muted)
+            }
+        }
+        item {
+            Card(colors = CardDefaults.cardColors(containerColor = CardBg), shape = RoundedCornerShape(18.dp)) {
+                Column(modifier = Modifier.padding(14.dp)) {
+                    Text("后端服务器地址（个人使用）", fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                    Text("手机与电脑需在同一 Wi-Fi；电脑运行 backend/server.py --host 0.0.0.0 --port 8000", fontSize = 10.sp, color = Muted, lineHeight = 15.sp, modifier = Modifier.padding(top = 4.dp))
+                    OutlinedTextField(
+                        value = serverUrl,
+                        onValueChange = { serverUrl = it },
+                        singleLine = true,
+                        label = { Text("例如 http://192.168.1.100:8000") },
+                        modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+                    )
+                    Button(
+                        onClick = {
+                            ServerConfig.setBaseUrl(context, serverUrl)
+                            AlphaLensApi.setBaseUrl(ServerConfig.baseUrl(context))
+                            onServerSaved()
+                        },
+                        modifier = Modifier.padding(top = 8.dp),
+                    ) { Text("保存并返回首页") }
+                }
             }
         }
         item {

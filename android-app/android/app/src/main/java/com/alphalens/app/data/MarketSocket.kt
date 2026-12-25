@@ -2,7 +2,6 @@ package com.alphalens.app.data
 
 import android.os.Handler
 import android.os.Looper
-import com.alphalens.app.BuildConfig
 import kotlinx.serialization.decodeFromString
 import kotlinx.serialization.json.Json
 import okhttp3.OkHttpClient
@@ -44,13 +43,7 @@ class MarketSocket(
     }
 
     private fun connect() {
-        val httpBase = BuildConfig.API_BASE_URL.trimEnd('/')
-        val wsBase = when {
-            httpBase.startsWith("https://") -> "wss://" + httpBase.removePrefix("https://")
-            httpBase.startsWith("http://") -> "ws://" + httpBase.removePrefix("http://")
-            else -> httpBase
-        }
-        val request = Request.Builder().url(wsBase + "/v1/stream").build()
+        val request = Request.Builder().url(AlphaLensApi.wsUrl()).build()
         socket = client.newWebSocket(
             request,
             object : WebSocketListener() {

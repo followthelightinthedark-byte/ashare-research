@@ -27,6 +27,7 @@ python backend/server.py --port 8000
 - **自选**：调用 `/v1/watchlist`，展示快照与预测摘要，支持刷新。
 - **模型中心**：调用 `/v1/models/status`，展示模型状态/权重/IC/延迟；并展示 `/v1/models/backtest` 的合成数据 walk-forward 指标（Ridge/动量）。
 - **我的**：静态合规/设置页。
+- **我的 → 后端服务器地址**：可填写电脑局域网地址（如 `http://192.168.1.100:8000`）并保存，返回首页后 WebSocket 使用新地址；无需重新打包。
 - **首启合规**：`ConsentScreen.kt` + `ConsentStore.kt` 首次启动展示风险揭示/隐私摘要，勾选同意后进入并本地记录。
 - **本地提醒**：`AlertEngine.kt` 在 WebSocket tick 到来时评估价格/评分/风险提醒，`AlertNotifier.kt` 发送 Android 通知；`POST_NOTIFICATIONS` 权限在 Android 13+ 启动时请求。`AlertWorker.kt` 用 WorkManager 每 15 分钟轮询服务端 outbox 作为后台兜底；秒级离线推送仍需 FCM/国内厂商通道。
 - **服务端推送**：后端已提供 `--push-gateway` / `--fcm-service-account` 发送器；Android 端 `AlphaLensMessagingService.kt` + `PushRegistrar.kt` 已接入 FCM 依赖与 token 注册，未配置 `google-services.json`/Google 服务时自动降级到 WorkManager 轮询。
