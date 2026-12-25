@@ -34,6 +34,7 @@ powershell -ExecutionPolicy Bypass -File .\build.ps1
 - `backend-tests`：Python 后端 + 量化工具包测试；
 - `android-build`：JDK 17 + Gradle 8.9，自动 `assembleDebug` 并上传 `alphalens-debug-apk` 产物。
 - 同时上传 `alphalens-apk-info`（`aapt dump badging` + `apksigner verify` 输出，用于核对包名/版本/权限/签名）。
+- `android-emulator-test`：在 API 34 模拟器上运行 `connectedDebugAndroidTest`，执行首启合规页 UI 流程并上传测试报告。
 
 把 `ashare-research` 作为 GitHub 仓库推送后，在 Actions 页面下载 artifact 即可。
 

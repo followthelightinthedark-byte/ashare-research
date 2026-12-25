@@ -27,6 +27,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -75,7 +76,7 @@ fun ConsentScreen(onAccept: () -> Unit) {
             }
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp).clickable { checked = !checked },
+                modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp).testTag("consent_row").clickable { checked = !checked },
             ) {
                 Checkbox(checked = checked, onCheckedChange = { checked = it })
                 Text("我已阅读并同意《风险揭示书》与《隐私政策》", fontSize = 11.sp, color = Color(0xFFD5E1F5))
@@ -83,7 +84,7 @@ fun ConsentScreen(onAccept: () -> Unit) {
             Button(
                 onClick = onAccept,
                 enabled = checked,
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().testTag("consent_accept"),
             ) { Text("同意并进入", fontWeight = FontWeight.Bold) }
             Text(
                 "不同意将无法使用本工具。",
