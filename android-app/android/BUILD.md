@@ -1,6 +1,6 @@
 # AlphaLens Android 构建指南
 
-本机环境未安装 Android SDK/Gradle，无法在此生成 APK；提供两条可复现路径。
+本机环境未安装 Android SDK/Gradle，无法在本机命令行直接生成 APK；但 GitHub Actions 已成功构建 `artifacts/app-debug.apk`。以下提供三条可复现路径。
 
 ## 方式 A：Android Studio（推荐）
 

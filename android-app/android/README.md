@@ -2,7 +2,7 @@
 
 本目录是 Android 客户端工程骨架：Kotlin + Jetpack Compose + Material 3 + OkHttp + kotlinx.serialization。它通过 `docs/api_spec.yaml` 对应的 REST API 读取本地 Mock 后端数据，展示首页、榜单、详情、自选、模型中心。
 
-> 本环境未安装 Android SDK/Gradle，因此没有在此生成 APK；请在 Android Studio（Ladybug/Meerkat 或更新）中打开本目录同步构建。后端已在本机通过 21 个测试。
+> 本机未安装 Android SDK/Gradle，但 GitHub Actions 已成功构建 debug APK：`artifacts/app-debug.apk`（artifact `alphalens-debug-apk`）。也可在 Android Studio 中打开本目录同步构建。后端已在本机通过 21 个测试。
 
 ## 运行
 

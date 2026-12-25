@@ -2,6 +2,9 @@
 
 本目录是「调研所有 A 股数据，并搜集相关预测算法」的落地交付物，包含三层：
 
+> GitHub：[followthelightinthedark-byte/ashare-research](https://github.com/followthelightinthedark-byte/ashare-research)  
+> CI：`AlphaLens CI #51823255658` 已成功；debug APK 位于 `android-app/android/artifacts/app-debug.apk`。
+
 1. **调研报告与目录表**：`report/` 与 `research/`，覆盖 A 股市场结构、全量数据域、数据源对比、预测算法/论文/开源仓库、评估与防泄漏。
 2. **可运行采集与回测代码**：`ashare/`，零第三方依赖（仅 numpy/pandas）即可运行 demo、Ridge、动量基线；可选安装 AkShare/BaoStock/Tushare/LightGBM 等扩展。
 3. **合成数据验证结果**：`outputs/demo_report.md`，证明采集字段归一 → 特征 → 标签 → walk-forward → IC/组合回测 → 报告全链路可运行。
