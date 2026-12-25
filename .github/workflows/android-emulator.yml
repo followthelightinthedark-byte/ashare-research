@@ -1,0 +1,39 @@
+name: AlphaLens Android Emulator UI Test
+
+on:
+  workflow_dispatch:
+
+jobs:
+  android-emulator-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - name: Run consent UI flow on Android emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          emulator-boot-timeout: 1200000
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
+          script: |
+            cd android-app/android
+            gradle connectedDebugAndroidTest --stacktrace --no-daemon
+      - name: Upload instrumentation test report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-emulator-test-report
+          path: |
+            android-app/android/app/build/reports/androidTests/connected/**
+            android-app/android/app/build/outputs/androidTest-results/connected/**
+          if-no-files-found: warn
